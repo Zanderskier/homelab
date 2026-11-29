@@ -14,11 +14,11 @@
   ansible.builtin.assert:
     that:
       - push_url_malformed | length == 0
-      - push_url_shared | trim | length == 0
+      - push_url_tokens | unique | list | length == push_url_tokens | length
     fail_msg: >-
       Fix /ansible_config/secrets.yml (nothing was installed).
       Not ending at /api/push/<token>: {{ push_url_malformed | join(', ') or 'none' }}.
-      Sharing a token with another entry: {{ push_url_shared | trim or 'none' }}.
+      Sharing a token with another entry: {{ push_url_shared | default('none', true) | trim }}.
     quiet: true
   vars:
     push_url_hosts: "{{ host_backup_push_urls | default({}, true) }}"
@@ -38,7 +38,8 @@
     push_url_tokens: >-
       {{ push_url_set | map(attribute='value') | map('regex_replace', '^.*/api/push/', '')
          | map('regex_replace', '[?].*$', '') | list }}
-    # Names of every entry whose token appears more than once, separated by spaces.
+    # For the message only: names of every entry whose token appears more than once. With none, the
+    # template is empty and Ansible makes it None, so the assertion above counts tokens instead.
     push_url_shared: >-
       {%- for item in push_url_set -%}
       {%- if push_url_tokens | select('equalto', push_url_tokens[loop.index0]) | list | length > 1 -%}
