@@ -1,0 +1,47 @@
+---
+# Checks the Uptime Kuma push URLs in /ansible_config/secrets.yml before a playbook installs any.
+# Imported by rsync-data, host-backup and health-check. Every playbook checks ALL the URLs, because
+# a shared token is only visible when they're compared with each other.
+#
+#   1. Each URL ends at the token. Kuma shows it with ?status=up&msg=OK&ping=, and the scripts add
+#      their own ?status=..., so a leftover query breaks every report.
+#   2. No two jobs share a token. Both would report to one monitor, so one job's "up" hides the other
+#      job's missed run. (Kuma answers {"ok":true} for any valid token, so a curl test can't tell.)
+#
+# Empty or missing URLs are fine: that job just isn't reported. Failures name the entries and never
+# print a URL: the Actions log would keep it.
+- name: Check the Kuma push URLs end at the token and aren't shared
+  ansible.builtin.assert:
+    that:
+      - push_url_malformed | length == 0
+      - push_url_shared | trim | length == 0
+    fail_msg: >-
+      Fix /ansible_config/secrets.yml (nothing was installed).
+      Not ending at /api/push/<token>: {{ push_url_malformed | join(', ') or 'none' }}.
+      Sharing a token with another entry: {{ push_url_shared | trim or 'none' }}.
+    quiet: true
+  vars:
+    push_url_hosts: "{{ host_backup_push_urls | default({}, true) }}"
+    push_url_checks: "{{ health_check_push_urls | default({}, true) }}"
+    # One flat dict, entry name -> URL, e.g. host_backup_push_urls.skynet
+    push_url_all: >-
+      {{ {'rsync_data_push_url': rsync_data_push_url | default('', true)}
+         | combine(dict(push_url_hosts.keys() | map('regex_replace', '^', 'host_backup_push_urls.')
+                        | zip(push_url_hosts.values())))
+         | combine(dict(push_url_checks.keys() | map('regex_replace', '^', 'health_check_push_urls.')
+                        | zip(push_url_checks.values()))) }}
+    push_url_set: "{{ push_url_all | dict2items | selectattr('value') | list }}"
+    push_url_malformed: >-
+      {{ push_url_set | rejectattr('value', 'match', '^https?://[^/?# ]+/api/push/[A-Za-z0-9_-]+$')
+         | map(attribute='key') | list }}
+    # Each token on its own: whatever comes before it, and any query after it, is ignored.
+    push_url_tokens: >-
+      {{ push_url_set | map(attribute='value') | map('regex_replace', '^.*/api/push/', '')
+         | map('regex_replace', '[?].*$', '') | list }}
+    # Names of every entry whose token appears more than once, separated by spaces.
+    push_url_shared: >-
+      {%- for item in push_url_set -%}
+      {%- if push_url_tokens | select('equalto', push_url_tokens[loop.index0]) | list | length > 1 -%}
+      {{ item.key ~ ' ' }}
+      {%- endif -%}
+      {%- endfor -%}

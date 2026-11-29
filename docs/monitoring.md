@@ -120,8 +120,20 @@ health_checks:
    (`0600`, `no_log`) env file on the host.
 3. In the job's script: a `push()` like the ones above, called with `up` or `down` on every way
    out (an `EXIT` trap is the safest).
-4. Test both directions by hand:
+4. Import `tasks/check-push-urls.yml` in the playbook (and add the new variable to it). It stops the
+   run before anything is installed if a URL doesn't end at the token, or if two jobs share one.
+5. Test both directions by hand, **watching that monitor in Kuma**. `{"ok":true}` only means the token
+   belongs to *some* monitor (see the 2026-11-26 note below):
    `curl -fsS "$PUSH_URL?status=down&msg=test"`, then `status=up`.
+
+## 2026-11-26: a push URL on the wrong monitor
+
+little-skynet's `host-backup` had been given `rsync-data`'s push URL. The backups ran fine, but
+reported to the rsync-data monitor, so host-backup's own monitor went down after 25 hours. Worse, a
+night when rsync-data didn't run would have looked healthy, because host-backup's 02:45 "up" landed on
+its monitor. The test on the day passed because Kuma answers `{"ok":true}` for any valid token. Found
+by comparing token fingerprints (`sha256sum | cut -c1-8`), which are safe to paste.
+`tasks/check-push-urls.yml` now refuses shared tokens.
 
 ## Gaps
 

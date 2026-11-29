@@ -26,6 +26,9 @@
       ansible.builtin.meta: end_host
       when: rsync_data_dests is not defined
 
+    - name: Check the Kuma push URLs before installing them
+      ansible.builtin.import_tasks: tasks/check-push-urls.yml
+
     - name: Install rsync and sqlite3 (sqlite3 snapshots Vaultwarden's database)
       ansible.builtin.apt:
         name: [rsync, sqlite3]
