@@ -19,6 +19,9 @@
       ansible.builtin.meta: end_host
       when: health_checks is not defined
 
+    - name: Check the Kuma push URLs before installing them
+      ansible.builtin.import_tasks: tasks/check-push-urls.yml
+
     - name: Check every check's name can be a shell variable name
       ansible.builtin.assert:
         that: item.name is match('^[A-Za-z0-9_]+$')
