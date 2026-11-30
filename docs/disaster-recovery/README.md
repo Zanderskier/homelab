@@ -68,8 +68,21 @@ Compare with the live file (`cmp`), copy back what you need, then delete the fol
 | `etc` (whole) | 0.5 s | `fstab`, `smb.conf`, `interfaces`, `shadow` identical, owner and mode included |
 | `nvme1`, only `db-dumps/*.sql.gz` | 1 s | 3 Gitea dumps identical to live, `gzip -t` OK, pg_dumpall's end marker present |
 
-**Not covered by this test:** loading a dump into a database, a whole drive (test B), and a host that
-doesn't have `/etc/host-backup.env` yet (scenario 3).
+**Loading a Gitea dump, tested 2026-11-29** (test B3): a dump restored from PBS, loaded into a throwaway
+`postgres:16` in CT 107 with the live user and database names (`gitea`/`gitea`), as a rebuild would:
+
+```bash
+# on skynet, with a fresh, empty gitea-db container running in CT 107
+zcat <dump>.sql.gz | pct exec 107 -- docker exec -i gitea-db psql -q -U gitea -d postgres >/dev/null
+```
+
+It took 15 s. The only errors were `role "gitea" already exists` and `database "gitea" already exists`,
+which are expected: the new container has already created both. Compared with live: 117 tables, 2
+repositories and 3 users matched, and 94 of 98 issues/PRs (the other 4 were opened after the dump).
+Row contents weren't compared, and Gitea wasn't started on it.
+
+**Not covered yet:** starting Gitea on restored files plus a restored database, and a host that doesn't
+have `/etc/host-backup.env` yet (scenario 3).
 
 ## Scenario 1: one data drive fails
 
