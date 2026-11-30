@@ -8,6 +8,8 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
 - **One PBS token per host**, for guest backups and for host-backup. Before, either host could delete
   every backup and read the other's host secrets. Tested both ways.
   [hardening.md](hardening.md#pbs-one-token-per-host-and-no-host-can-delete-backups)
+- **Storage health checks** for both hosts and PBS (disk health, missing or read-only drives, space),
+  one Kuma monitor per machine. [monitoring.md](monitoring.md#storage-check-storage)
 - **An old rsync daemon on little-skynet turned off** (port 873, root, writable).
 - **Unused skynet guests deleted:** VM 104, 106, 502 and CT 201. None was in a backup job.
 - **Rebuild steps for both hosts**, and a "PBS is lost" scenario, in the

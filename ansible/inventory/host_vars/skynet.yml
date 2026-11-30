@@ -34,3 +34,20 @@ health_checks:
     command: [pct, exec, "103", --, nvidia-smi, -L]
     expect: Quadro P2200
     problem: Plex GPU unusable in CT 103
+  - name: storage_skynet
+    command: [/usr/local/sbin/check-storage]
+    expect: STORAGE OK
+    problem: Storage problem on skynet
+
+# Storage: disk health (SMART), drives mounted and writable, % used (ansible/files/check-storage.py).
+# Every disk is found by itself; list the folders and thin pools to watch, with their max % used.
+check_storage:
+  mounts:
+    /: 85
+    /mnt/media: 95
+    /mnt/nvme0: 85
+    /mnt/nvme1: 85
+    /mnt/nvme2: 85
+    /mnt/nvme3: 85
+  thin_pools:
+    pve/data: 85

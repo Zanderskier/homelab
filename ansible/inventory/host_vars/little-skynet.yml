@@ -35,3 +35,21 @@ rsync_data_vaultwarden:           # SQLite: copied with sqlite3 .backup and inte
   name: vaultwarden_backup
   mount: /mnt/main-drive
   src: /mnt/main-drive/vaultwarden
+
+# Health checks (playbooks/health-check.yml), explained in skynet.yml
+health_checks:
+  - name: storage_little_skynet
+    command: [/usr/local/sbin/check-storage]
+    expect: STORAGE OK
+    problem: Storage problem on little-skynet
+
+# Storage: disk health (SMART), drives mounted and writable, % used (ansible/files/check-storage.py).
+# Every disk is found by itself; list the folders and thin pools to watch, with their max % used.
+check_storage:
+  mounts:
+    /: 85
+    /mnt/main-drive: 85
+    /mnt/second-drive: 85
+    /mnt/temp-mnt: 85
+  thin_pools:
+    pve/data: 85

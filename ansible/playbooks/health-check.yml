@@ -1,9 +1,10 @@
 ---
-# Installs small health checks on a Proxmox host, run every few minutes, each reporting to its own
+# Installs small health checks on the Proxmox hosts and PBS, run every few minutes, each reporting to its own
 # Uptime Kuma push monitor (see docs/monitoring.md). First check: Plex's GPU on skynet, which
 # silently broke once (docs/gpu.md).
 #   /usr/local/sbin/health-check    the script (one line per check, from host_vars)
 #   /etc/health-check.env           one push URL per check, root only
+#   /usr/local/sbin/check-storage   disk health and space, if check_storage is set (/etc/check-storage.json)
 #   health-check.service + .timer   every health_check_every_minutes (default 5)
 # What to check: health_checks in inventory/host_vars/<host>.yml.
 # Push URLs: health_check_push_urls.<name> in /ansible_config/secrets.yml.
@@ -11,7 +12,7 @@
 # extra_vars health_check_run_now=true also runs the checks once and shows each result.
 # Check mode shows each file change and runs nothing.
 - name: Health checks reported to Uptime Kuma
-  hosts: proxmox
+  hosts: proxmox:pbs
   become: true
   gather_facts: false
   tasks:
@@ -30,6 +31,30 @@
       loop: "{{ health_checks }}"
       loop_control:
         label: "{{ item.name }}"
+
+    - name: Install curl (reports to Kuma) and smartmontools (reads disk health)
+      ansible.builtin.apt:
+        name: [curl, smartmontools]
+        state: present
+
+    - name: Install the storage check's limits
+      ansible.builtin.copy:
+        content: "{{ check_storage | to_nice_json }}
+"
+        dest: /etc/check-storage.json
+        owner: root
+        group: root
+        mode: "0644"
+      when: check_storage is defined
+
+    - name: Install the storage check
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/check-storage.py"
+        dest: /usr/local/sbin/check-storage
+        owner: root
+        group: root
+        mode: "0750"
+      when: check_storage is defined
 
     - name: Install the settings file (root only, holds the push URLs)
       ansible.builtin.template:
