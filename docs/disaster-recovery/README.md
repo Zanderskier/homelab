@@ -197,7 +197,8 @@ Signs: the host won't boot, or its boot disk is gone. The data drives may be fin
    `findmnt`, then the immutable folders ([hardening.md](../hardening.md#drives-and-boot)).
    Credential files for SMB mounts are in the old `root` archive.
 7. **PBS storage:** add it in the UI with the values from the old `storage.cfg`, including its
-   **namespace** (`skynet` or `little-skynet`).
+   **namespace** (`skynet` or `little-skynet`). Username `pve@pbs!<host>`, password = that token's secret
+   (Vaultwarden).
 
 ### little-skynet, then
 
@@ -263,8 +264,8 @@ Gaps found:
 - [x] **Hand-made files outside the archives:** none in `/usr/local` on either host.
 - [ ] **Samba's passwords** (`/var/lib/samba`) aren't in host-backup: accept it or add them.
 - [ ] **PBS's own config** (`/etc/proxmox-backup`) isn't known to be backed up anywhere.
-- [ ] **Both hosts use one PBS account** for guest backups, and it may delete every backup. One token
-  per host is in progress.
+- [x] **Both hosts used one PBS account** that could delete every backup. Now one token per host, each
+  limited to its own backups (2026-11-30).
 - [x] **A scenario for losing PBS itself:** scenario 6.
 - [ ] **BIOS "AC Recovery":** check at the next reboot that the hosts come back after a power cut.
 
@@ -303,7 +304,8 @@ from**. Vaultwarden, photos and documents still have the USB and Pi copies. **No
 3. UI → Add Datastore: name `pbs-external-wd`, path `/mnt/backups`, Advanced → **Reuse existing
    datastore**.
 4. Re-create the users, tokens and permissions **with the same names**: each backup group belongs to the
-   user or token that made it. A new token gets a new secret. TODO: the exact permissions.
+   user or token that made it. A new token gets a new secret. The users and roles are in
+   [hardening.md](../hardening.md#pbs-one-token-per-host-and-no-host-can-delete-backups).
 5. Re-create the prune jobs (one per namespace: 7 daily, 4 weekly, 6 monthly), the verify job, garbage
    collection and the ntfy webhook.
 6. The certificate is new, so **the fingerprint is too**: update it in the PBS storage on both hosts and

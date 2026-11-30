@@ -5,8 +5,8 @@
 - **No secret is ever committed.** `.gitignore` blocks `.env`, `stack.env`, keys and certs, and the
   `lint` workflow fails if one gets committed anyway (tunnel tokens, private keys, env files).
 - **Every secret should have a copy in Vaultwarden**, so anything can be rebuilt if a host is lost.
-  **Not true yet:** `secrets.yml` (password hashes, PBS token) and the PBS passwords aren't there (found
-  2026-11-29, see [test D](disaster-recovery/README.md#test-d-in-progress-paper-walk-through)).
+  Checked so far: `secrets.yml` and the PBS tokens (added 2026-11-30). Still to check: PBS's root
+  password, see [test D](disaster-recovery/README.md#test-d-in-progress-paper-walk-through).
 - **Anything that was ever committed is treated as leaked** and gets rotated.
 
 ## Where each kind of secret lives
@@ -18,6 +18,7 @@
 | Admin + break-glass password hashes, break-glass account name | `/ansible_config/secrets.yml` on the Ansible LXC (mode 600) | `users.yml` |
 | Portainer agent secret (`portainer_agent_secret`) | `/ansible_config/secrets.yml` | `portainer.yml`: the server and every agent share it (`AGENT_SECRET`) |
 | PBS API token secrets (`pbs_host_backup_secrets`, one token per host: `host-backup@pbs!<host>`) | `/ansible_config/secrets.yml`, installed as `/etc/host-backup.env` (mode 600) on each Proxmox host | `host-backup.yml` |
+| PBS guest-backup token secrets (`pve@pbs!skynet`, `pve@pbs!little-skynet`) | Vaultwarden, and `/etc/pve/priv/storage/PBS.pw` on that host | Proxmox's nightly guest backups |
 | Cloudflare tunnel token | Portainer stack variable `TUNNEL_TOKEN1` | `stacks/shared/cloudflared` |
 | Gitea read-only token for Portainer Git stacks | Portainer (each stack's repository credentials) | Portainer polling `main` |
 | Uptime Kuma push URLs (`rsync_data_push_url`, `host_backup_push_urls`) | `/ansible_config/secrets.yml`, installed as `/etc/rsync-data.env` / `/etc/host-backup.env` (mode 600) | `rsync-data.yml`, `host-backup.yml`: each run reports to its push monitor. See [monitoring.md](monitoring.md) |
