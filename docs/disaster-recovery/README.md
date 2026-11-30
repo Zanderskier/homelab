@@ -68,8 +68,21 @@ Compare with the live file (`cmp`), copy back what you need, then delete the fol
 | `etc` (whole) | 0.5 s | `fstab`, `smb.conf`, `interfaces`, `shadow` identical, owner and mode included |
 | `nvme1`, only `db-dumps/*.sql.gz` | 1 s | 3 Gitea dumps identical to live, `gzip -t` OK, pg_dumpall's end marker present |
 
-**Not covered by this test:** loading a dump into a database, a whole drive (test B), and a host that
-doesn't have `/etc/host-backup.env` yet (scenario 3).
+**Loading a Gitea dump, tested 2026-11-29** (test B3): a dump restored from PBS, loaded into a throwaway
+`postgres:16` in CT 107 with the live user and database names (`gitea`/`gitea`), as a rebuild would:
+
+```bash
+# on skynet, with a fresh, empty gitea-db container running in CT 107
+zcat <dump>.sql.gz | pct exec 107 -- docker exec -i gitea-db psql -q -U gitea -d postgres >/dev/null
+```
+
+It took 15 s. The only errors were `role "gitea" already exists` and `database "gitea" already exists`,
+which are expected: the new container has already created both. Compared with live: 117 tables, 2
+repositories and 3 users matched, and 94 of 98 issues/PRs (the other 4 were opened after the dump).
+Row contents weren't compared, and Gitea wasn't started on it.
+
+**Not covered yet:** starting Gitea on restored files plus a restored database, and a host that doesn't
+have `/etc/host-backup.env` yet (scenario 3).
 
 ## Scenario 1: one data drive fails
 
@@ -86,7 +99,17 @@ host-backup logs `ERROR: /mnt/... is not a mounted drive`.
    fix ownership (see [hardening.md](../hardening.md)).
 5. Start the guests and check the apps.
 
-TODO: test on the spare `/mnt/nvme2`.
+**Tested 2026-11-29** (test B): skynet's data drives restored from PBS to the spare `/mnt/nvme2`, then
+compared with the live drives by `rsync -naAXHi --checksum` (contents, owners, modes, ACLs, xattrs).
+
+| Drive | Size | Restore | Result |
+|---|---|---|---|
+| `nvme0` (Kiwix) | 125 GiB, 29 items | **50 min** (43 MiB/s) | Identical to live, owners included |
+| `nvme1` (Gitea, DB dumps) | 110 MB, 5,875 items | 1 s | No unexplained differences. 455 items had changed on live since the backup, so they couldn't be compared |
+
+Estimate for Immich (214 GiB) at that speed: **about 1.5 hours**, possibly longer because it's many small
+files. Not tested: it's too tight a fit on the spare drive. Steps 3 and 5 (replacing a drive, starting
+the guests on restored data) haven't been tested either.
 
 ## Scenario 2: one guest is broken
 

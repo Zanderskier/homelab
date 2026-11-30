@@ -6,7 +6,7 @@
 # paths inside it to skip, written from that drive's top and starting with /, e.g. /immich/postgres.
 host_backup_paths:
   - name: nvme1            # archive name in PBS: nvme1.mpxar
-    path: /mnt/nvme1       # Gitea (CT 107), Authentik (CT 108), gitea-runner (CT 109)
+    path: /mnt/nvme1       # Gitea (CT 107), DB dumps; a few KB of Authentik (CT 108) and runner (CT 109) files
   
   - name: nvme0            # archive name in PBS: nvme0.mpxar
     path: /mnt/nvme0       # Backup of kiwix wikipedia copy / survival local copy
