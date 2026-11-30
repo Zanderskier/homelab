@@ -110,7 +110,7 @@ Proxmox storage.
 | skynet | `/mnt/nvme1` | Gitea (CT 107), DB dumps, and a few KB for Authentik (CT 108) and the CI runner (CT 109). Authentik's database is on CT 108's own disk |
 | skynet | `/mnt/nvme0` | The Kiwix library (CT 101) |
 | skynet | `/mnt/nvme2` | Empty (spare) |
-| skynet | `/mnt/nvme3` | Proxmox storage `nvme3`: guest disks (CTs 101, 103, 107, 108, VM 502), ISOs, templates |
+| skynet | `/mnt/nvme3` | Proxmox storage `nvme3`: guest disks (CTs 101, 103, 107, 108), ISOs, templates |
 | little-skynet | `/mnt/main-drive` (4 TB HDD) | Vaultwarden and other household app data (bind-mounted into CT 101) |
 | little-skynet | `/mnt/second-drive` (NVMe) | Immich photos (virtiofs into the VM) |
 | little-skynet | `/mnt/temp-mnt` (8 TB USB) | The nightly rsync copy. Only root's rsync writes to it |
