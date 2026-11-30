@@ -173,8 +173,8 @@ Details: [secrets.md](secrets.md).
   CT 100 and 102). Converting them to unprivileged is planned. See
   [hardening.md](hardening.md#still-open).
 - No offsite backup or UPS yet.
-- Both hosts' host-backup share one PBS API token; one token per host would isolate their backup
-  groups.
+- Both hosts' host-backup share one PBS API token, so each host can read the other's host backups.
+  One token per host would isolate them.
 - Alerts reach the phone through ntfy: failed or missing backup runs (Kuma push monitors), failed
   Proxmox/PBS jobs (webhooks), and apps or hosts going down. Kuma itself runs on little-skynet, and
   disk health, disk space and patch runs aren't watched yet. See [monitoring.md](monitoring.md).
