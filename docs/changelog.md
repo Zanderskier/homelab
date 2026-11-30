@@ -3,6 +3,17 @@
 Notable changes to the lab, newest first: what changed, how, and what it fixed. Details live in
 the linked pages; small updates (Renovate bumps) are in the Git history.
 
+## 2026-11-29: restore tests, Vaultwarden's file permissions
+
+- **Restore tests A, B, B3 and C passed:** single files, whole drives, a Gitea dump, and Vaultwarden
+  from backups alone. Results: [disaster-recovery/README.md](disaster-recovery/README.md).
+- **Vaultwarden's files were world-readable** (`755`/`644`, signing key included), live and in every
+  copy. Now root-only on little-skynet, and two stale copies are deleted. The Pi's own share is
+  still open to its SMB group. [hardening.md](hardening.md#vaultwardens-files-are-root-only)
+- **A push URL on the wrong monitor** hid which job was reporting. The playbooks now refuse shared
+  tokens. [monitoring.md](monitoring.md#2026-11-26-a-push-url-on-the-wrong-monitor)
+- **Found, not fixed yet:** both hosts share one PBS token, so each can read the other's host backups.
+
 ## 2026-11-24 – 2026-11-25: hardening, patching, alerting
 
 It started as disaster-recovery discovery (step 2: find hand-made host config) and turned into

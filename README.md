@@ -263,6 +263,7 @@ Next:
 
 - [ ] Disaster-recovery restore tests: single files from host-backup, a whole drive, a tier-1 guest with its data, a host rebuild walk-through
 - [ ] One PBS API token per host for host-backup, so neither host can read the other's backups
+- [ ] The Pi's backup share writable only by rsync-data's own login
 - [ ] Upgrade Proxmox Backup Server 3.4 → 4 (Debian 13), to match PVE 9 on both hosts
 - [ ] More health checks: disk health (SMART), disk space, PBS datastore space, `patch-guests` runs
 - [ ] Remaining host config into Ansible (Samba, fstab options)
