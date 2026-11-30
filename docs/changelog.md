@@ -3,6 +3,16 @@
 Notable changes to the lab, newest first: what changed, how, and what it fixed. Details live in
 the linked pages; small updates (Renovate bumps) are in the Git history.
 
+## 2026-11-30: PBS access split per host
+
+- **One PBS token per host**, for guest backups and for host-backup. Before, either host could delete
+  every backup and read the other's host secrets. Tested both ways.
+  [hardening.md](hardening.md#pbs-one-token-per-host-and-no-host-can-delete-backups)
+- **An old rsync daemon on little-skynet turned off** (port 873, root, writable).
+- **Unused skynet guests deleted:** VM 104, 106, 502 and CT 201. None was in a backup job.
+- **Rebuild steps for both hosts**, and a "PBS is lost" scenario, in the
+  [runbook](disaster-recovery/README.md). Not tested.
+
 ## 2026-11-29: restore tests, Vaultwarden's file permissions
 
 - **Restore tests A, B, B3 and C passed:** single files, whole drives, a Gitea dump, and Vaultwarden

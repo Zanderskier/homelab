@@ -140,8 +140,8 @@ P620 is unused, and its driver is removed. Details: [gpu.md](gpu.md).
 
 | Data | Protection |
 |---|---|
-| Every LXC and the Immich VM's disk | **Proxmox Backup Server**, nightly (little-skynet 03:00, skynet 03:30), one namespace per host |
-| Bind-mounted data PBS's guest backups skip: Gitea (`/mnt/nvme1`), the Kiwix library (`/mnt/nvme0`), Immich photos (`/mnt/second-drive`) | **host-backup** (Ansible): nightly to PBS namespace `hosts` with a backup-only token; changed files only, full read on Sundays |
+| Every LXC and the Immich VM's disk | **Proxmox Backup Server**, nightly (little-skynet 03:00, skynet 03:30), one namespace and one token per host, which can't delete backups |
+| Bind-mounted data PBS's guest backups skip: Gitea (`/mnt/nvme1`), the Kiwix library (`/mnt/nvme0`), Immich photos (`/mnt/second-drive`) | **host-backup** (Ansible): nightly to PBS namespace `hosts` with a backup-only token per host; changed files only, full read on Sundays |
 | Each Proxmox host's own config: `/etc`, `/etc/pve` (every guest's config, storage, backup jobs), `/root`, root's crontab | **host-backup**, same run, as separate archives (`etc`, `pve`, `root`, `crontabs`) |
 | Vaultwarden, photos, documents (little-skynet `/mnt/main-drive`, Immich) | Also a nightly copy at 01:00 (**rsync-data**, Ansible) to a USB disk and a Raspberry Pi 4, with 30 days of old versions. Vaultwarden's database is copied with `sqlite3 .backup` and integrity-checked |
 | Immich database | Immich's built-in daily dumps, plus a `pg_dumpall` before every upgrade |
@@ -175,8 +175,6 @@ Details: [secrets.md](secrets.md).
   CT 100 and 102). Converting them to unprivileged is planned. See
   [hardening.md](hardening.md#still-open).
 - No offsite backup or UPS yet.
-- Both hosts' host-backup share one PBS API token, so each host can read the other's host backups.
-  One token per host would isolate them.
 - Alerts reach the phone through ntfy: failed or missing backup runs (Kuma push monitors), failed
   Proxmox/PBS jobs (webhooks), and apps or hosts going down. Kuma itself runs on little-skynet, and
   disk health, disk space and patch runs aren't watched yet. See [monitoring.md](monitoring.md).

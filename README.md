@@ -259,11 +259,11 @@ Done:
 - [x] Plex GPU health check (5-minute push check), after a silent driver/library mismatch ([docs/gpu.md](docs/gpu.md))
 - [x] Disaster-recovery runbook outline; passwords available offline ([docs/disaster-recovery](docs/disaster-recovery/README.md))
 - [x] Disaster-recovery restore tests A–C: single files from host-backup, a whole drive, a tier-1 guest with its data
+- [x] One PBS token per host: neither host can read the other's backups or delete any
 
 Next:
 
 - [ ] Disaster-recovery test D: host rebuild walk-through (in progress: installer, secrets in Vaultwarden, backup coverage)
-- [ ] One PBS API token per host for host-backup, so neither host can read the other's backups
 - [ ] The Pi's backup share writable only by rsync-data's own login
 - [ ] Upgrade Proxmox Backup Server 3.4 → 4 (Debian 13), to match PVE 9 on both hosts
 - [ ] More health checks: disk health (SMART), disk space, PBS datastore space, `patch-guests` runs

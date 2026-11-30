@@ -165,6 +165,34 @@ stat -c '%A %U %n' /mnt/main-drive/vaultwarden /mnt/temp-mnt/vaultwarden_backup 
 Tested after the change: Vaultwarden answers and writes, the Bitwarden app syncs, and an rsync-data
 dry run ends `RESULT: OK`.
 
+## PBS: one token per host, and no host can delete backups
+
+Until 2026-11-30 both hosts' Proxmox storage used one PBS account with `DatastoreAdmin` on the whole
+datastore, so root on either host could delete every backup. host-backup's token was shared too, and
+skynet really could restore little-skynet's host secrets (tested 2026-11-29). Now:
+
+| Job | Login | Role | Where |
+|---|---|---|---|
+| skynet's guest backups | `pve@pbs!skynet` | `DatastoreBackup` | namespace `skynet` |
+| little-skynet's guest backups | `pve@pbs!little-skynet` | `DatastoreBackup` | namespace `little-skynet` |
+| skynet's host-backup | `host-backup@pbs!skynet` | `DatastoreBackup` | namespace `hosts` |
+| little-skynet's host-backup | `host-backup@pbs!little-skynet` | `DatastoreBackup` | namespace `hosts` |
+
+- **`DatastoreBackup` can add and restore backups, not delete them.** Pruning is done by PBS's own prune
+  jobs (the hosts' storage has `keep-all=1`). To delete a backup, use the PBS UI.
+- **A token only works on groups it owns.** In the shared `hosts` namespace that is what keeps the two
+  hosts apart. A new token needs the owner of its groups changed
+  (`proxmox-backup-client change-owner`, or the UI).
+- **A token can't do more than its user**, so `pve@pbs` has the role on both namespaces. It was created
+  without a password.
+- **The Proxmox UI shows size 0** for the storage: the token may not read disk totals. Look in PBS.
+- **Don't log in to PBS as root from a host:** the client keeps the login on that host. Do it on PBS, then
+  `proxmox-backup-client logout`.
+
+Tested 2026-11-30 on both hosts: a guest backup and a host-backup succeed; deleting its own new backup is
+refused; listing the other host's namespace is refused; restoring the other's host backup fails with
+`backup owner check failed`.
+
 ## Drives and boot
 
 Problem: if a data drive dies or isn't plugged in, two bad things can happen. Without `nofail` the
@@ -225,10 +253,9 @@ UUIDs and serials, never `/dev/nvmeXn1`.
 - **Privileged containers with full device access** (`lxc.cgroup2.devices.allow: a`):
   little-skynet CT 100 and 101, skynet CT 100 and 102. Root in those containers is close to root on
   the host. Converting them to unprivileged (with ID-mapped bind mounts) is planned.
-- **One PBS token per host.** Both hosts' host-backup uses `host-backup@pbs!skynet`. In PBS a
-  backup group belongs to the token that created it, so with one token each host can add to the
-  other's backup history **and restore the other's files**, host secrets included (confirmed
-  2026-11-29). A token per host would keep them apart. Next after the restore tests.
+- **The old PBS account `Backup-control-account@pbs`** still exists until the new tokens have had a good
+  night. Then: disable it, delete `/root/PBS.pw.old` on both hosts, and remove the unused PBS users and
+  permissions.
 - **The Pi's copy can be changed over SMB.** Its `data-backup` share is read-write for everyone in
   the Pi's `smbshare` group, because rsync-data writes through it. Any other login in that group can
   delete that copy, `_versions` included, and read Vaultwarden's files. The fix is a login that only
