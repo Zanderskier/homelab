@@ -29,7 +29,7 @@ ansible/
     portainer.yml          Portainer server + standard agents, one pinned version, environments via API
     host-backup.yml        nightly PBS backup of host folders that Proxmox backups skip (bind mounts)
     rsync-data.yml         nightly copies of critical data to the USB disk and the Pi (little-skynet)
-    health-check.yml       5-minute health checks (Plex GPU), each reporting to an Uptime Kuma push monitor
+    health-check.yml       5-minute health checks (Plex GPU, storage), each reporting to an Uptime Kuma push monitor
     tasks/                 tasks shared by playbooks (check-push-urls.yml: Kuma URLs valid and not shared)
     docker-cleanup.yml     unused images, orphaned Portainer stack records. Safe any time
     runner-prune.yml       daily timer that prunes the CI runner's inner Docker (job images)

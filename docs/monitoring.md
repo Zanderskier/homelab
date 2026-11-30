@@ -20,6 +20,7 @@ PBS verify / prune / GC ───────(severity error)──► PBS webho
 | Guest backups (little-skynet 03:00, skynet 03:30) | PVE notifications on each host | A job ends with an error |
 | PBS verify, prune, garbage collection | PBS notifications | A job ends with an error |
 | Plex can use the GPU (skynet, every 5 min) | `health-check` → Kuma push monitor, heartbeat 15 min | Two failed checks in a row (10 min), or no check for 15 min |
+| Storage (skynet, little-skynet, PBS; every 5 min) | `health-check` → one Kuma push monitor per machine, heartbeat 15 min | Two failed checks in a row: a disk's SMART health, a drive missing or read-only, or a drive or thin pool too full |
 | Apps and hosts up | Kuma HTTP/ping monitors, 2 retries | Three failed checks in a row |
 
 ## How the push monitors work (a dead man's switch)
@@ -91,7 +92,7 @@ is treated as a secret.
 
 ## Health checks (`health-check`)
 
-For things that can break between nightly jobs, a Proxmox host runs `/usr/local/sbin/health-check`
+For things that can break between nightly jobs, the Proxmox hosts and PBS run `/usr/local/sbin/health-check`
 every 5 minutes (`health-check.timer`). Each check is a few lines of `health_checks` in the host's
 host_vars, with its own push monitor:
 
@@ -111,6 +112,20 @@ health_checks:
   `/etc/health-check.env` (0600).
 - **Adding a check:** add an entry, a push monitor and its URL, then run `health-check`.
 - **Run by hand:** `/usr/local/sbin/health-check` in a terminal prints every result.
+
+### Storage (`check-storage`)
+
+One check per machine, so Kuma shows one line each: `storage_skynet`, `storage_little_skynet`,
+`storage_pbs`. The alert says which machine; `check-storage -v` on it says what (as root, read-only).
+
+| Checked | Problem when |
+|---|---|
+| Every physical disk (found by itself) | SMART health failed or unreadable; any reallocated, pending or uncorrectable sector (ATA); a critical warning, media errors, 90% wear or low spare (NVMe) |
+| Each folder in `check_storage.mounts` | Not mounted, read-only, or over its limit: 85%, PBS's datastore 80%, `/mnt/media` 95% |
+| Each pool in `check_storage.thin_pools` | Data or metadata over 85% (`df` doesn't show these) |
+
+A sleeping disk isn't woken. The Pi's share isn't checked here: a hung network mount would block the
+check, and rsync-data already fails loudly if it's full or missing.
 
 ## Adding a push monitor for a new job
 
@@ -142,5 +157,5 @@ by comparing token fingerprints (`sha256sum | cut -c1-8`), which are safe to pas
   roadmap).
 - **A disabled or deleted PVE/PBS job stays silent.** Their notifications only fire when a job runs
   and fails.
-- **Not watched yet:** disk health (SMART), disks filling up, failed `patch-guests` runs, the PBS
-  datastore's free space. Most of these fit as more `health_checks` entries.
+- **Not watched yet:** failed `patch-guests` runs, the Pi's own disk, disk temperatures, space inside the
+  guests.

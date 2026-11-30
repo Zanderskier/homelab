@@ -266,7 +266,9 @@ Next:
 - [ ] Disaster-recovery test D: host rebuild walk-through (in progress: installer, secrets in Vaultwarden, backup coverage)
 - [ ] The Pi's backup share writable only by rsync-data's own login
 - [ ] Upgrade Proxmox Backup Server 3.4 → 4 (Debian 13), to match PVE 9 on both hosts
-- [ ] More health checks: disk health (SMART), disk space, PBS datastore space, `patch-guests` runs
+- [ ] Storage health checks on both hosts and PBS: SMART, missing or read-only drives, space, thin pools ([docs/monitoring.md](docs/monitoring.md))
+- [ ] More health checks: `patch-guests` runs, the Pi's disk
+- [ ] PBS's own config (`/etc/proxmox-backup`) into a backup
 - [ ] Remaining host config into Ansible (Samba, fstab options)
 - [ ] Convert the four privileged containers to unprivileged
 
