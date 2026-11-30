@@ -254,10 +254,9 @@ Gaps found:
 
 - [ ] **No installer.** Plan: the Proxmox VE ISO in both JetKVMs' storage plus a labelled USB stick, and
   the PBS ISO (3.4 until the upgrade).
-- [ ] **The PBS secrets and `secrets.yml` aren't in Vaultwarden**, so they'd be lost with skynet.
-  Plan: PBS root password, storage account password, fingerprint and `secrets.yml` in Vaultwarden,
-  opened once on a phone in airplane mode, then a fresh encrypted export for the safe. Until then:
-  reset PBS's root password at its console and make new tokens.
+- [x] **The PBS secrets and `secrets.yml` weren't in Vaultwarden.** Now they are: PBS's root password, the
+  tokens and `secrets.yml`, and opening them on a phone offline worked (2026-11-30).
+- [ ] **A fresh encrypted export** of the vault for the safe, made after that.
 - [x] **Backup coverage checked (2026-11-30):** every running guest has a backup from that night, and so
   do skynet's templates 102 and 105 and little-skynet's 104. skynet's VM 104, VM 106, VM 502 and CT 201
   weren't in any job: they were unused, and were deleted on 2026-11-30.
