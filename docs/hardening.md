@@ -130,7 +130,7 @@ encrypt or delete it, `_versions` folders included.
 ## Vaultwarden's files are root-only
 
 Found during restore test C (2026-11-29): the live folder and its copies were `755`, with the signing
-key (`rsa_key.pem`), `config.json` (admin token) and the database `644`. The vault items are encrypted
+key (`rsa_key.pem`), `config.json` (can hold the admin token) and the database `644`. The vault items are encrypted
 with each user's master password, but those two files aren't. Every account on little-skynet could
 read them, and so could the personal SMB login through two shares. No share allows guests, and File
 Browser's container mounts only `cloud-data`, so it never saw them.
