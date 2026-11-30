@@ -137,7 +137,7 @@ pct restore 901 <PBS volume> --storage local-lvm --unique 1 --hostname dr-test-c
 pct set 901 --delete mp0,mp3,net0 --memory 2048       # whatever mp*/net* lines its config has
 pct config 901 | grep -E '^(mp|net)[0-9]+:'           # must print nothing
 pct mount 901                                         # now edit its disk at /var/lib/lxc/901/rootfs
-sed -i -E 's/("RestartPolicy":\{"Name":")[^"]*"/no"/' /var/lib/lxc/901/rootfs/var/lib/docker/containers/*/hostconfig.json
+sed -i -E 's/("RestartPolicy":\{"Name":")[^"]*"/\1no"/' /var/lib/lxc/901/rootfs/var/lib/docker/containers/*/hostconfig.json
 rsync -aAX /mnt/temp-mnt/vaultwarden_backup/ /var/lib/lxc/901/rootfs/main/vaultwarden/   # data from a backup copy
 pct unmount 901
 pct start 901; pct exec 901 -- docker start vaultwarden
