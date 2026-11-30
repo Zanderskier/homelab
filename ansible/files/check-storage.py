@@ -17,6 +17,8 @@ import subprocess
 import sys
 
 SETTINGS = os.environ.get("CHECK_STORAGE_SETTINGS", "/etc/check-storage.json")
+# A plain "su" leaves /usr/sbin out of PATH, and smartctl and lvs live there.
+os.environ["PATH"] = os.environ.get("PATH", "/usr/bin:/bin") + ":/usr/sbin:/sbin"
 WEAR_MAX = 90                                        # NVMe "Percentage Used"
 ATA_MUST_BE_ZERO = {5: "reallocated sectors", 197: "pending sectors", 198: "uncorrectable sectors"}
 
@@ -24,12 +26,14 @@ problems, details = [], []
 
 
 def run(*cmd):
-    """Exit code and output; a missing or hung command is an error, never a crash."""
+    """Exit code (or why it didn't run) and output. A missing or hung command never crashes the check."""
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=20, check=False)
         return p.returncode, p.stdout
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return -1, str(e)
+    except subprocess.TimeoutExpired:
+        return "timed out", ""
+    except OSError as e:
+        return e.strerror, ""
 
 
 def check_mount(path, limit):
@@ -51,7 +55,7 @@ def check_thin_pool(pool, limit):
     try:
         data, meta = (float(x) for x in out.split())
     except ValueError:
-        problems.append(f"thin pool {pool} can't be read (lvs exit {rc})")
+        problems.append(f"thin pool {pool} can't be read (lvs: {rc})")
         return
     details.append(f"{pool}: data {data}%, metadata {meta}% (max {limit}%)")
     for what, value in (("data", data), ("metadata", meta)):
@@ -82,7 +86,7 @@ def check_disk(name):
     model = info.get("model_name", "unknown model")
     label = f"{name} ({model})"
     if passed is None:
-        problems.append(f"{label}: SMART can't be read (smartctl exit {rc})")
+        problems.append(f"{label}: SMART can't be read (smartctl: {rc})")
         return
     if not passed:
         problems.append(f"{label}: SMART health FAILED")
