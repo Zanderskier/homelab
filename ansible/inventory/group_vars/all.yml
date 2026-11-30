@@ -17,7 +17,9 @@ pbs_datastore: pbs-external-wd     # PBS UI > Datastore > its name (the 4 TB WD 
 pbs_namespace: hosts               # keeps these apart from the container backups
 # PBS UI > Dashboard > Show Fingerprint (not secret; lets clients check they reach the real PBS)
 pbs_fingerprint: "72:5b:79:f9:4a:14:b0:67:9f:ce:4f:02:0c:c5:87:0b:b6:11:18:fd:7f:8c:eb:7e:8e:07:8e:04:9f:c4:f9:a9"
-pbs_host_backup_token: "host-backup@pbs!skynet" # the token's secret is pbs_host_backup_secret in secrets.yml
+# One token per host, so neither host can read or add to the other's backups. Named after the host in
+# hosts.yml. Secrets: pbs_host_backup_secrets (one per host) in secrets.yml.
+pbs_host_backup_token: "host-backup@pbs!{{ inventory_hostname }}"
 # Nightly host backups only read files that changed. On this day of the week (1 = Monday,
 # 7 = Sunday) every file is read again, to catch a change that kept the same size and mtime.
 host_backup_full_read_day: 7

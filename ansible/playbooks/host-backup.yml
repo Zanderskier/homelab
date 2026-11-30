@@ -8,7 +8,8 @@
 #   /etc/host-backup.env            PBS address + token, root only
 #   host-backup.service + .timer    runs it nightly at host_backup_time
 # What to back up: inventory/host_vars/<host>.yml. PBS details: group_vars/all.yml.
-# Token secret: pbs_host_backup_secret in /ansible_config/secrets.yml.
+# Token: one per host (host-backup@pbs!<host>); its secret is pbs_host_backup_secrets.<host> in
+# /ansible_config/secrets.yml.
 #
 # extra_vars host_backup_run_now=true also runs one backup at the end and shows its log.
 # Check mode shows each file change and runs nothing.
@@ -29,10 +30,11 @@
         that:
           - pbs_datastore != 'CHANGE_ME'
           - pbs_fingerprint is match('^([0-9a-fA-F]{2}:){31}[0-9a-fA-F]{2}$')
-          - pbs_host_backup_secret is defined and pbs_host_backup_secret | length > 0
+          - (pbs_host_backup_secrets | default({}, true))[inventory_hostname] | default('', true) | length > 0
         fail_msg: >-
           Set pbs_datastore and pbs_fingerprint in inventory/group_vars/all.yml, and
-          pbs_host_backup_secret in /ansible_config/secrets.yml on the Ansible LXC (see ansible/README.md).
+          pbs_host_backup_secrets.{{ inventory_hostname }} in /ansible_config/secrets.yml on the Ansible
+          LXC (see ansible/README.md). Nothing was installed.
         quiet: true
 
     - name: Check proxmox-backup-client is installed (it comes with Proxmox VE)

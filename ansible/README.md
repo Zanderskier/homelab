@@ -213,7 +213,9 @@ alex_password_hash: '$6$...'          # alex's sudo password
 breakglass_user: 'pick-a-name'        # not "admin"/"breakglass": something not guessable
 breakglass_password_hash: '$6$...'    # a different, long password (generate it in Vaultwarden)
 portainer_api_token: 'ptr_...'        # optional: lets portainer-discover list environments and stacks
-pbs_host_backup_secret: '...'        # host-backup: the PBS API token's secret (host-backup@pbs!skynet)
+pbs_host_backup_secrets:             # host-backup: one PBS API token per host (host-backup@pbs!<host>)
+  skynet: '...'
+  little-skynet: '...'
 ```
 
 Keep the single quotes: the hashes contain `$`. Store both passwords and the break-glass name in
@@ -414,9 +416,11 @@ Every night at 02:30 (before the 03:30 Proxmox backups), skynet runs:
 ```
 
 - **What's backed up:** `inventory/host_vars/skynet.yml`. **PBS details:** `group_vars/all.yml`.
-  **Token secret:** `pbs_host_backup_secret` in `/ansible_config/secrets.yml`.
-- **Least privilege:** the API token `host-backup@pbs!skynet` has `DatastoreBackup` on the `hosts`
-  namespace only: it can add backups there, and can't see, change or delete the container backups.
+  **Token secrets:** `pbs_host_backup_secrets` in `/ansible_config/secrets.yml`.
+- **Least privilege:** each host has its own API token, `host-backup@pbs!<host>`, with
+  `DatastoreBackup` on the `hosts` namespace only. It can add to and restore the backups it owns
+  (`host/<host>`), and can't delete them or see anyone else's. A backup group belongs to one token, so
+  a new token needs the group's owner changed to it.
 - **Retention:** a PBS prune job on the `hosts` namespace (7 daily, 4 weekly, 6 monthly).
 - **Alerts:** every run reports to an Uptime Kuma push monitor per host (`host-backup (skynet)`,
   `host-backup (little-skynet)`, heartbeat 25 h), which notifies the phone through ntfy. A failure,

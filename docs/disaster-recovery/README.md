@@ -172,13 +172,13 @@ Signs: the host won't boot, or its boot disk is gone. The data drives may be fin
    `enp0s31f6`). skynet also has an empty bridge, `vmbr1`. Reconnect the drives and patch.
 3. **Get the old config.** A fresh Proxmox host should already have `proxmox-backup-client`. The
    fingerprint is `pbs_fingerprint` in [all.yml](../../ansible/inventory/group_vars/all.yml) (also on
-   GitHub); the token secret is `pbs_host_backup_secret`. If the secret is lost, make a new token in the
-   PBS UI with read access to the namespace `hosts`.
+   GitHub); the token secret is `pbs_host_backup_secrets.<host>`. If it's lost, use
+   `root@pam@192.168.50.76:pbs-external-wd` as the repository, with PBS's root password.
 
    ```bash
    (
    read -rsp 'Token secret: ' PBS_PASSWORD; export PBS_PASSWORD; echo
-   export PBS_REPOSITORY='host-backup@pbs!skynet@192.168.50.76:pbs-external-wd'
+   export PBS_REPOSITORY='host-backup@pbs!<host>@192.168.50.76:pbs-external-wd'
    export PBS_FINGERPRINT='<pbs_fingerprint>'
    proxmox-backup-client snapshot list --ns hosts
    mkdir -m 700 /root/old
@@ -245,8 +245,8 @@ Started 2026-11-29: could a host with a dead boot disk be rebuilt from what exis
 | | skynet | little-skynet |
 |---|---|---|
 | Boot disk (holds Proxmox and `local-lvm`) | WD 2 TB SATA SSD | WD 1 TB NVMe |
-| Guests lost with it (need PBS) | CT 100, 102 (template), 109, 110 (Ansible), 201; VM 104, 106 | All: CT 100, 101, 102; VM 103, 104 (template) |
-| Guests that survive it | On `nvme3`: CT 101, 103, 105 (template), 107 (Gitea), 108; VM 502 | None. The data drives survive |
+| Guests lost with it (need PBS) | CT 100, 102 (template), 109, 110 (Ansible) | All: CT 100, 101, 102; VM 103, 104 (template) |
+| Guests that survive it | On `nvme3`: CT 101, 103, 105 (template), 107 (Gitea), 108 | None. The data drives survive |
 | Firmware | UEFI boot, BIOS settings untouched | UEFI boot, BIOS settings untouched |
 
 Gaps found:
@@ -258,12 +258,13 @@ Gaps found:
   opened once on a phone in airplane mode, then a fresh encrypted export for the safe. Until then:
   reset PBS's root password at its console and make new tokens.
 - [x] **Backup coverage checked (2026-11-30):** every running guest has a backup from that night, and so
-  do skynet's templates 102 and 105 and little-skynet's 104. **Not in any job:** skynet's VM 104,
-  VM 106, CT 201 (unused, to be deleted) and VM 502 (stopped, purpose to be confirmed).
+  do skynet's templates 102 and 105 and little-skynet's 104. skynet's VM 104, VM 106, VM 502 and CT 201
+  weren't in any job: they were unused, and were deleted on 2026-11-30.
 - [x] **Hand-made files outside the archives:** none in `/usr/local` on either host.
 - [ ] **Samba's passwords** (`/var/lib/samba`) aren't in host-backup: accept it or add them.
 - [ ] **PBS's own config** (`/etc/proxmox-backup`) isn't known to be backed up anywhere.
-- [ ] **Both hosts use one PBS account** for guest backups. What it may do isn't checked yet.
+- [ ] **Both hosts use one PBS account** for guest backups, and it may delete every backup. One token
+  per host is in progress.
 - [x] **A scenario for losing PBS itself:** scenario 6.
 - [ ] **BIOS "AC Recovery":** check at the next reboot that the hosts come back after a power cut.
 
