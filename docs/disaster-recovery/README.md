@@ -126,6 +126,37 @@ Signs: an app is down and the container or VM won't start, or its data is damage
 
 Tested 2026-11-23: CT 101 restored as CT 901 (26 GB in 6 min), containers started.
 
+### Isolate a test restore before its first start
+
+A copy of a Docker guest starts **every** container in it. For CT 101 that's a second Portainer (which
+deploys from Git), a second Uptime Kuma, and every app writing to the **live** bind mounts. So, before
+starting a restored copy while the original still runs:
+
+```bash
+pct restore 901 <PBS volume> --storage local-lvm --unique 1 --hostname dr-test-c --onboot 0
+pct set 901 --delete mp0,mp3,net0 --memory 2048       # whatever mp*/net* lines its config has
+pct config 901 | grep -E '^(mp|net)[0-9]+:'           # must print nothing
+pct mount 901                                         # now edit its disk at /var/lib/lxc/901/rootfs
+sed -i -E 's/("RestartPolicy":\{"Name":")[^"]*"/no"/' /var/lib/lxc/901/rootfs/var/lib/docker/containers/*/hostconfig.json
+rsync -aAX /mnt/temp-mnt/vaultwarden_backup/ /var/lib/lxc/901/rootfs/main/vaultwarden/   # data from a backup copy
+pct unmount 901
+pct start 901; pct exec 901 -- docker start vaultwarden
+```
+
+Afterwards check the hostname, then `pct stop 901; pct destroy 901 --purge`. Do it before that night's
+PBS job, so the test guest isn't backed up.
+
+**With no working network, Docker starts 5 minutes late and nothing says why.**
+`ifupdown-wait-online` waits for an `eth0` that isn't there and `docker.service` queues behind it;
+`docker` commands hang meanwhile. Expect the same in a real recovery if the bridge or DHCP isn't up.
+See it with `pct exec <id> -- systemctl list-jobs`. It gives up by itself after 5 minutes.
+
+**Tested 2026-11-29** (test C): CT 101 from PBS plus Vaultwarden's data from the USB rsync copy, isolated
+as above. Restored twice: 31.8 GiB in 6 min 23 s and 4 min 57 s. The copy passed `integrity_check`, with
+1484 items (the same as that night's snapshot log) and 2 users. No files were missing except SQLite's
+`-shm`/`-wal`. Vaultwarden 1.37.5 started, healthy, `/alive` answered. **Not tested:** logging in (the
+guest had no network). Reading the vault from the copy, offline, passed on 2026-11-23.
+
 ## Scenario 3: one Proxmox host is lost (PBS is fine)
 
 Signs: the host won't boot, or its boot disk is gone. The data drives may be fine.
