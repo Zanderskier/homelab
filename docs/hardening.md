@@ -188,8 +188,9 @@ UUIDs and serials, never `/dev/nvmeXn1`.
   little-skynet CT 100 and 101, skynet CT 100 and 102. Root in those containers is close to root on
   the host. Converting them to unprivileged (with ID-mapped bind mounts) is planned.
 - **One PBS token per host.** Both hosts' host-backup uses `host-backup@pbs!skynet`. In PBS a
-  backup group belongs to the token that created it, so with one token each host could add to the
-  other's backup history. A token per host would keep them apart.
+  backup group belongs to the token that created it, so with one token each host can add to the
+  other's backup history **and restore the other's files**, host secrets included (confirmed
+  2026-11-29). A token per host would keep them apart. Next after the restore tests.
 - **Host config into Ansible** (Samba, fstab options), so this page becomes code. The rsync script
   is done (`rsync-data`).
 
