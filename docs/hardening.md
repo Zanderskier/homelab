@@ -127,6 +127,40 @@ encrypt or delete it, `_versions` folders included.
   It finishes before the 02:45 host-backup and the 03:00 PBS job. Each run ends with a `RESULT`
   line in `journalctl -u rsync-data.service`.
 
+## Vaultwarden's files are root-only
+
+Found during restore test C (2026-11-29): the live folder and its copies were `755`, with the signing
+key (`rsa_key.pem`), `config.json` (can hold the admin token) and the database `644`. The vault items are encrypted
+with each user's master password, but those two files aren't. Every account on little-skynet could
+read them, and so could the personal SMB login through two shares. No share allows guests, and File
+Browser's container mounts only `cloud-data`, so it never saw them.
+
+| Copy | Was | Now |
+|---|---|---|
+| Live: `/mnt/main-drive/vaultwarden` | `755` | `root 700` |
+| USB: `/mnt/temp-mnt/vaultwarden_backup` and `_versions/vaultwarden_backup` | `755` | `root 700` |
+| Old copies: `file-browser-data/vaultwarden` on the USB disk and the Pi | Left from before 2026-11-20 | Deleted, after checking both newer copies (`ok`, 1484 items; the old ones had 1472) |
+| Pi copy, as seen from little-skynet (`/mnt/data-backup`) | Any account on the host | Root only: `file_mode=0600,dir_mode=0700` in fstab |
+| Pi copy, on the Pi | Folders `2770`, files `660`, group `smbshare` | Unchanged, see [Still open](#still-open) |
+
+- **Closing the folder is enough.** Nobody can reach a file inside a `700` folder, whatever the
+  file's own mode. The nightly rsync copies the folder's mode from the live one (the Pi's share
+  stores no Linux modes, so there the mount options decide).
+- **The old copies lingered because of the exclude.** rsync's `--delete` never deletes something
+  that is excluded, so adding `/vaultwarden/` to the excludes also protected the old copy of it.
+  After adding an exclude, delete what it leaves behind on each destination.
+- **On a new or replaced USB disk**, rsync creates `_versions/vaultwarden_backup` as `755`:
+  `chmod 700` it.
+- **Why not rotate the key and token:** reading them took an account on the host, or the owner's own
+  SMB password.
+
+```bash
+stat -c '%A %U %n' /mnt/main-drive/vaultwarden /mnt/temp-mnt/vaultwarden_backup   /mnt/temp-mnt/_versions/vaultwarden_backup /mnt/data-backup     # drwx------ root, four times
+```
+
+Tested after the change: Vaultwarden answers and writes, the Bitwarden app syncs, and an rsync-data
+dry run ends `RESULT: OK`.
+
 ## Drives and boot
 
 Problem: if a data drive dies or isn't plugged in, two bad things can happen. Without `nofail` the
@@ -191,6 +225,10 @@ UUIDs and serials, never `/dev/nvmeXn1`.
   backup group belongs to the token that created it, so with one token each host can add to the
   other's backup history **and restore the other's files**, host secrets included (confirmed
   2026-11-29). A token per host would keep them apart. Next after the restore tests.
+- **The Pi's copy can be changed over SMB.** Its `data-backup` share is read-write for everyone in
+  the Pi's `smbshare` group, because rsync-data writes through it. Any other login in that group can
+  delete that copy, `_versions` included, and read Vaultwarden's files. The fix is a login that only
+  rsync-data uses, with everyone else read-only or off the share.
 - **Host config into Ansible** (Samba, fstab options), so this page becomes code. The rsync script
   is done (`rsync-data`).
 
