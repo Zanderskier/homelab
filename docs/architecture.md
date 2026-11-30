@@ -150,15 +150,17 @@ P620 is unused, and its driver is removed. Details: [gpu.md](gpu.md).
 daily verify job checks them.
 
 **Restore tests:** a full guest restore (Vaultwarden's CT, 26 GB in 6 minutes) and reading the vault
-from the rsync copy offline, both passed in November 2026. Scheduled tests, the host-backup archives,
-an offsite copy (3-2-1) and a UPS are not done yet. Runbook:
+from the rsync copy offline, both passed in November 2026, and so did single files and whole drives
+from the host-backup archives, a Gitea database dump, and Vaultwarden rebuilt from backups alone.
+A host rebuild (on paper, in progress), scheduled tests, an offsite copy (3-2-1) and a UPS are not done yet. Runbook:
 [disaster-recovery/README.md](disaster-recovery/README.md).
 
 ## Secrets
 
 - **Never in Git.** CI rejects committed `.env` files, tunnel tokens and private keys.
 - **Stack secrets** live in Portainer stack variables. **Password hashes** for the admin accounts
-  live in a file on the Ansible control node. **Everything** has a copy in Vaultwarden.
+  live in a file on the Ansible control node. Everything should have a copy in Vaultwarden; the
+  gaps are listed in [secrets.md](secrets.md).
 - **History scrubbed:** before this repo was made public, its history was rewritten with
   `git filter-repo` to remove MAC addresses, admin hostnames and a personal email address.
 

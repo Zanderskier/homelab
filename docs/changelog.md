@@ -12,6 +12,9 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
   still open to its SMB group. [hardening.md](hardening.md#vaultwardens-files-are-root-only)
 - **A push URL on the wrong monitor** hid which job was reporting. The playbooks now refuse shared
   tokens. [monitoring.md](monitoring.md#2026-11-26-a-push-url-on-the-wrong-monitor)
+- **Test D (host rebuild on paper) started:** no Proxmox installer exists, and the PBS secrets and
+  `secrets.yml` aren't in Vaultwarden. Half of skynet's guests would survive its boot disk.
+  [Findings](disaster-recovery/README.md#test-d-in-progress-paper-walk-through).
 - **Found, not fixed yet:** both hosts share one PBS token, so each can read the other's host backups.
 
 ## 2026-11-24 – 2026-11-25: hardening, patching, alerting
