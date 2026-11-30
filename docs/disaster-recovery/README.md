@@ -38,6 +38,39 @@ Status: outline. Sections marked **TODO** still need a tested procedure. Each sc
 | This repo | Gitea, mirrored to GitHub | Clone from GitHub if Gitea is gone |
 | `/mnt/media` (movies, TV) | **Not backed up** (accepted risk) | Re-download |
 
+## Restoring files from host-backup
+
+As root on the host whose files you want. Restore to a **new, root-only folder** on a drive that isn't
+backed up, never over the live files: the archives hold secrets (`/etc/shadow`, `/etc/pve/priv`).
+The parentheses keep the PBS token out of your session.
+
+```bash
+(
+set -u; set -a; . /etc/host-backup.env; set +a
+T=/mnt/nvme2/restore-test                          # skynet's spare drive; must not exist yet
+mountpoint -q /mnt/nvme2 && mkdir -m 700 "$T" || exit 1
+proxmox-backup-client snapshot list --ns hosts     # pick one; times are UTC
+SNAP=host/skynet/<time>
+# a whole archive
+proxmox-backup-client restore $SNAP pve.mpxar "$T/pve" --ns hosts
+# only some files out of a big archive
+proxmox-backup-client restore $SNAP nvme1.mpxar "$T/nvme1" --ns hosts --pattern '**/db-dumps/*.sql.gz'
+)
+```
+
+Compare with the live file (`cmp`), copy back what you need, then delete the folder.
+
+**Tested 2026-11-29 on skynet** (test A, snapshot `2026-11-29T10:30:23Z`):
+
+| Restored | Time | Result |
+|---|---|---|
+| `pve` (whole) | 0.1 s | `storage.cfg` and 4 guest configs identical to live, owner and mode included. `priv/` is in the backup |
+| `etc` (whole) | 0.5 s | `fstab`, `smb.conf`, `interfaces`, `shadow` identical, owner and mode included |
+| `nvme1`, only `db-dumps/*.sql.gz` | 1 s | 3 Gitea dumps identical to live, `gzip -t` OK, pg_dumpall's end marker present |
+
+**Not covered by this test:** loading a dump into a database, a whole drive (test B), and a host that
+doesn't have `/etc/host-backup.env` yet (scenario 3).
+
 ## Scenario 1: one data drive fails
 
 Signs: the host boots, but a guest can't find its data; `findmnt /mnt/<drive>` prints nothing;
