@@ -29,7 +29,7 @@ Status: outline. Sections marked **TODO** still need a tested procedure. Each sc
 
 | What | Where | How to get it back |
 |---|---|---|
-| Every guest's disk | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
+| Guest disks (coverage of every guest not yet checked, see [test D](#test-d-in-progress-paper-walk-through)) | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
 | Bind-mounted data (`/mnt/nvme1`, `/mnt/nvme0`, `/mnt/second-drive`) | PBS namespace `hosts`, `host/<host>`, nightly | `proxmox-backup-client restore`, see [ansible/README.md](../../ansible/README.md#host-folder-backups-host-backup) |
 | Host config (`/etc`, `/etc/pve`, `/root`, crontabs) | Same snapshot: `etc`, `pve`, `root`, `crontabs` archives | Same. Single files: PBS UI → snapshot → archive → Download |
 | Vaultwarden, documents, photos (little-skynet) | `/mnt/temp-mnt` (USB, ext4) and the Pi 4 (CIFS), 01:00 nightly | Copy back with rsync. **Use the USB copy first**: the Pi copy loses Linux owners |
@@ -162,17 +162,22 @@ guest had no network). Reading the vault from the copy, offline, passed on 2026-
 Signs: the host won't boot, or its boot disk is gone. The data drives may be fine.
 
 1. **Reinstall Proxmox VE** on the boot disk: the same hostname, IP (192.168.50.8 or .220) and
-   version. TODO: where the installer ISO lives when the lab is down.
+   version. **There is no installer yet** (test D): no stick, and no ISO on either host.
 2. **Get the old config back** from host-backup (the `pve` and `etc` archives). Restore them to a
    folder, **don't copy them over the new install**:
    `proxmox-backup-client restore --ns hosts host/<host>/<time> pve.mpxar /root/old-pve`.
    TODO: proxmox-backup-client on a fresh host needs the PBS fingerprint and token. Write down how.
+   Don't copy the old `/etc/network/interfaces` either: the card may get another name (skynet uses
+   `nic0`, little-skynet `enp0s31f6`). Set the IP in the installer.
 3. **Data drives:** put the old fstab lines back (`/root/old-etc/fstab`), mount, and re-apply the
    immutable folders (see [hardening.md](../hardening.md#drives-and-boot)).
 4. **Storage:** re-create the entries from the old `storage.cfg` (PBS storage with its fingerprint,
-   directory storages with `is_mountpoint yes`).
+   directory storages with `is_mountpoint yes`). On little-skynet also re-create the directory mapping
+   `immich-m2` (old `/etc/pve/mapping/directory.cfg`), or the Immich VM (103) won't start.
 5. **Guests:** restore each from PBS, tier by tier, **to their original IDs**. Their bind mounts come
-   back with the config.
+   back with the config. **Skynet's guests on `nvme3` are the exception:** if that drive is fine, their
+   disks are too, newer than any backup. They need only their old `.conf` file, not a PBS restore
+   (untested).
 6. **Host config** that isn't in a guest or in Ansible: Samba (`/etc/samba/smb.conf`), root's
    crontab, scripts in `/root`, the NVIDIA driver on skynet (must match Plex's CT, see
    [gpu.md](../gpu.md)). Take each from the old archives.
@@ -181,6 +186,32 @@ Signs: the host won't boot, or its boot disk is gone. The data drives may be fin
    push monitors in Uptime Kuma turn green once the jobs run again.
 
 TODO: the order of steps 4–6 for skynet, where Gitea and the Ansible runner are themselves guests.
+
+### Test D: in progress (paper walk-through)
+
+Started 2026-11-29: could a host with a dead boot disk be rebuilt from what exists today?
+
+| | skynet | little-skynet |
+|---|---|---|
+| Boot disk (holds Proxmox and `local-lvm`) | WD 2 TB SATA SSD | WD 1 TB NVMe |
+| Guests lost with it (need PBS) | CT 100, 102 (template), 109, 110 (Ansible), 201; VM 104, 106 | All: CT 100, 101, 102; VM 103, 104 (template) |
+| Guests that survive it | On `nvme3`: CT 101, 103, 105 (template), 107 (Gitea), 108; VM 502 | None. The data drives survive |
+| Firmware | UEFI boot, BIOS settings untouched | UEFI boot, BIOS settings untouched |
+
+Gaps found:
+
+- [ ] **No installer.** Plan: the Proxmox VE ISO in both JetKVMs' storage plus a labelled USB stick, and
+  the PBS ISO (3.4 until the upgrade).
+- [ ] **The PBS secrets and `secrets.yml` aren't in Vaultwarden**, so they'd be lost with skynet.
+  Plan: PBS root password, storage account password, fingerprint and `secrets.yml` in Vaultwarden,
+  opened once on a phone in airplane mode, then a fresh encrypted export for the safe. Until then:
+  reset PBS's root password at its console and make new tokens.
+- [ ] **Backup coverage not checked:** which guests PBS really holds, skynet's VM 104, VM 106 and CT 201
+  (disks not active) above all.
+- [ ] **Hand-made files outside the archives** (`/usr/local`) not checked. host-backup doesn't send it.
+- [ ] **Both hosts use one PBS account** for guest backups. What it may do isn't checked yet.
+- [ ] **No scenario for losing PBS itself.**
+- [ ] **BIOS "AC Recovery":** check at the next reboot that the hosts come back after a power cut.
 
 ## Scenario 4: both hosts lost (PBS is fine)
 
