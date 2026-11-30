@@ -400,7 +400,8 @@ old one behind. In November 2026 that filled CT 109's disk to 99% (29 GB of old 
 ## Host folder backups (`host-backup`)
 
 Proxmox backs up each container's own disk, but **never its bind mounts** (`mpX: /mnt/...`). On
-skynet, Gitea, Authentik and gitea-runner keep their data on `/mnt/nvme1`, and the survival LXC's
+skynet, Gitea keeps its data on `/mnt/nvme1` (Authentik and gitea-runner only a few KB: Authentik's
+database is in a Docker volume on CT 108's own disk, so it's in the guest backup), and the survival LXC's
 Kiwix library is on `/mnt/nvme0`. Both are bind mounts, so they were in no backup until this.
 Every night at 02:30 (before the 03:30 Proxmox backups), skynet runs:
 

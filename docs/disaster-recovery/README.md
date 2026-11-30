@@ -86,7 +86,17 @@ host-backup logs `ERROR: /mnt/... is not a mounted drive`.
    fix ownership (see [hardening.md](../hardening.md)).
 5. Start the guests and check the apps.
 
-TODO: test on the spare `/mnt/nvme2`.
+**Tested 2026-11-29** (test B): skynet's data drives restored from PBS to the spare `/mnt/nvme2`, then
+compared with the live drives by `rsync -naAXHi --checksum` (contents, owners, modes, ACLs, xattrs).
+
+| Drive | Size | Restore | Result |
+|---|---|---|---|
+| `nvme0` (Kiwix) | 125 GiB, 29 items | **50 min** (43 MiB/s) | Identical to live, owners included |
+| `nvme1` (Gitea, DB dumps) | 110 MB, 5,875 items | 1 s | No unexplained differences. 455 items had changed on live since the backup, so they couldn't be compared |
+
+Estimate for Immich (214 GiB) at that speed: **about 1.5 hours**, possibly longer because it's many small
+files. Not tested: it's too tight a fit on the spare drive. Steps 3 and 5 (replacing a drive, starting
+the guests on restored data) haven't been tested either.
 
 ## Scenario 2: one guest is broken
 
