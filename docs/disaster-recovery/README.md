@@ -29,7 +29,7 @@ Status: outline. Sections marked **TODO** still need a tested procedure. Each sc
 
 | What | Where | How to get it back |
 |---|---|---|
-| Guest disks (coverage of every guest not yet checked, see [test D](#test-d-in-progress-paper-walk-through)) | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
+| Every running guest's disk (checked 2026-11-30) | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
 | Bind-mounted data (`/mnt/nvme1`, `/mnt/nvme0`, `/mnt/second-drive`) | PBS namespace `hosts`, `host/<host>`, nightly | `proxmox-backup-client restore`, see [ansible/README.md](../../ansible/README.md#host-folder-backups-host-backup) |
 | Host config (`/etc`, `/etc/pve`, `/root`, crontabs) | Same snapshot: `etc`, `pve`, `root`, `crontabs` archives | Same. Single files: PBS UI → snapshot → archive → Download |
 | Vaultwarden, documents, photos (little-skynet) | `/mnt/temp-mnt` (USB, ext4) and the Pi 4 (CIFS), 01:00 nightly | Copy back with rsync. **Use the USB copy first**: the Pi copy loses Linux owners |
@@ -160,32 +160,83 @@ guest had no network). Reading the vault from the copy, offline, passed on 2026-
 ## Scenario 3: one Proxmox host is lost (PBS is fine)
 
 Signs: the host won't boot, or its boot disk is gone. The data drives may be fine.
+**Written from what the hosts look like on 2026-11-30. Not tested by doing it.**
 
-1. **Reinstall Proxmox VE** on the boot disk: the same hostname, IP (192.168.50.8 or .220) and
-   version. **There is no installer yet** (test D): no stick, and no ISO on either host.
-2. **Get the old config back** from host-backup (the `pve` and `etc` archives). Restore them to a
-   folder, **don't copy them over the new install**:
-   `proxmox-backup-client restore --ns hosts host/<host>/<time> pve.mpxar /root/old-pve`.
-   TODO: proxmox-backup-client on a fresh host needs the PBS fingerprint and token. Write down how.
-   Don't copy the old `/etc/network/interfaces` either: the card may get another name (skynet uses
-   `nic0`, little-skynet `enp0s31f6`). Set the IP in the installer.
-3. **Data drives:** put the old fstab lines back (`/root/old-etc/fstab`), mount, and re-apply the
-   immutable folders (see [hardening.md](../hardening.md#drives-and-boot)).
-4. **Storage:** re-create the entries from the old `storage.cfg` (PBS storage with its fingerprint,
-   directory storages with `is_mountpoint yes`). On little-skynet also re-create the directory mapping
-   `immich-m2` (old `/etc/pve/mapping/directory.cfg`), or the Immich VM (103) won't start.
-5. **Guests:** restore each from PBS, tier by tier, **to their original IDs**. Their bind mounts come
-   back with the config. **Skynet's guests on `nvme3` are the exception:** if that drive is fine, their
-   disks are too, newer than any backup. They need only their old `.conf` file, not a PBS restore
-   (untested).
-6. **Host config** that isn't in a guest or in Ansible: Samba (`/etc/samba/smb.conf`), root's
-   crontab, scripts in `/root`, the NVIDIA driver on skynet (must match Plex's CT, see
-   [gpu.md](../gpu.md)). Take each from the old archives.
-7. **Ansible:** re-run `users`, `harden-ssh`, `host-backup`, and on little-skynet `rsync-data`, on
-   skynet `health-check` (and the runner hosts). Update `known_hosts` for the new host key. The
-   push monitors in Uptime Kuma turn green once the jobs run again.
+### Both hosts
 
-TODO: the order of steps 4–6 for skynet, where Gitea and the Ansible runner are themselves guests.
+1. **Disconnect the data drives**, or be certain of the boot disk's model in the installer (table under
+   test D): the installer erases the disk you pick.
+2. **Install Proxmox VE 9** with the same hostname and IP (192.168.50.8 or .220, gateway
+   192.168.50.1, DNS 192.168.50.2). Set the network in the installer. Don't copy the old
+   `interfaces` file: the card may get another name (skynet uses `nic0`, little-skynet
+   `enp0s31f6`). skynet also has an empty bridge, `vmbr1`. Reconnect the drives and patch.
+3. **Get the old config.** A fresh Proxmox host should already have `proxmox-backup-client`. The
+   fingerprint is `pbs_fingerprint` in [all.yml](../../ansible/inventory/group_vars/all.yml) (also on
+   GitHub); the token secret is `pbs_host_backup_secret`. If the secret is lost, make a new token in the
+   PBS UI with read access to the namespace `hosts`.
+
+   ```bash
+   (
+   read -rsp 'Token secret: ' PBS_PASSWORD; export PBS_PASSWORD; echo
+   export PBS_REPOSITORY='host-backup@pbs!skynet@192.168.50.76:pbs-external-wd'
+   export PBS_FINGERPRINT='<pbs_fingerprint>'
+   proxmox-backup-client snapshot list --ns hosts
+   mkdir -m 700 /root/old
+   for a in pve etc root; do
+     proxmox-backup-client restore host/<host>/<time> $a.mpxar /root/old/$a --ns hosts
+   done
+   )
+   ```
+
+   **Never copy `/root/old/etc` or `/root/old/pve` over the new install.** Take single files.
+4. **SSH host keys:** copy `/root/old/etc/ssh/ssh_host_*` back and restart `ssh`. The committed
+   `known_hosts` then still matches.
+5. **Users for the drives:** user `1000`, and on skynet the group `smbshare` (`1001`), must have their
+   old numbers. Compare with the old `passwd` and `group` before creating them.
+6. **Data drives:** put the old fstab data lines back, `systemctl daemon-reload`, `mount -a`, check with
+   `findmnt`, then the immutable folders ([hardening.md](../hardening.md#drives-and-boot)).
+   Credential files for SMB mounts are in the old `root` archive.
+7. **PBS storage:** add it in the UI with the values from the old `storage.cfg`, including its
+   **namespace** (`skynet` or `little-skynet`).
+
+### little-skynet, then
+
+8. Re-create the directory mapping `immich-m2` (`/mnt/second-drive`), or VM 103 won't start.
+9. Restore from PBS to the original IDs: **CT 101** (Vaultwarden, Portainer, Kuma), **VM 103**
+   (Immich), **CT 100** (File Browser), **CT 102** (tunnel), VM 104 (template). Start each and check
+   its app. Local snapshots aren't in PBS.
+
+### skynet, then
+
+8. **If `nvme3` is fine, don't restore its guests from PBS.** Their disks are still on it, and newer.
+   Add the storage first (`/mnt/nvme3`, `is_mountpoint yes`). Then, for each guest, check that the disk
+   its config names exists, copy the config and start it:
+
+   ```bash
+   id=107                                                         # Gitea first
+   grep -E '^(rootfs|mp)' /root/old/pve/lxc/$id.conf; ls /mnt/nvme3/images/$id
+   cp /root/old/pve/lxc/$id.conf /etc/pve/lxc/ && pct start $id
+   ```
+
+   Order: **107** Gitea, **108** Authentik, **101** Kiwix (first its `.fw` file in
+   `/etc/pve/firewall` and the Datacenter firewall), **103** Plex after step 11. If `nvme3` is gone
+   too, restore them from PBS instead.
+9. **CT 110 (Ansible) from PBS.** It brings back `secrets.yml`, the SSH key and the runner that runs the
+   playbooks. Run `/root/old/root/bootstrap-ssh.sh self` on the host so Ansible can log in.
+10. **CT 109** (runner) and **CT 100** (arr-stack) from PBS, plus templates 102 and 105 if wanted.
+11. **NVIDIA driver:** the installer is in the old `root` archive, `NVIDIA-Linux-x86_64-580.178.04.run`.
+    It must match CT 103's libraries ([gpu.md](../gpu.md)). CT 103 won't start while `/dev/nvidia*` is
+    missing. Take `nvidia-devnodes.service` and `modules-load.d/nvidia.conf` from the old `etc`.
+
+### Both hosts, last
+
+12. **Not in host-backup, re-create:** Samba's passwords (`/var/lib/samba`, use `smbpasswd -a`) and
+    installed packages. Take `smb.conf` from the old `etc`.
+13. **Proxmox settings** from the old `pve`: backup job (`jobs.cfg`), notifications (`notifications.cfg`,
+    and the ntfy topic), users (`user.cfg`), firewall.
+14. **Ansible:** `users`, `harden-ssh`, `host-backup`, and `rsync-data` (little-skynet) or
+    `health-check` (skynet). `/usr/local/sbin` holds only what these install.
+15. Run host-backup and a guest backup, see Kuma turn green, then delete `/root/old` (it holds secrets).
 
 ### Test D: in progress (paper walk-through)
 
@@ -206,11 +257,14 @@ Gaps found:
   Plan: PBS root password, storage account password, fingerprint and `secrets.yml` in Vaultwarden,
   opened once on a phone in airplane mode, then a fresh encrypted export for the safe. Until then:
   reset PBS's root password at its console and make new tokens.
-- [ ] **Backup coverage not checked:** which guests PBS really holds, skynet's VM 104, VM 106 and CT 201
-  (disks not active) above all.
-- [ ] **Hand-made files outside the archives** (`/usr/local`) not checked. host-backup doesn't send it.
+- [x] **Backup coverage checked (2026-11-30):** every running guest has a backup from that night, and so
+  do skynet's templates 102 and 105 and little-skynet's 104. **Not in any job:** skynet's VM 104,
+  VM 106, CT 201 (unused, to be deleted) and VM 502 (stopped, purpose to be confirmed).
+- [x] **Hand-made files outside the archives:** none in `/usr/local` on either host.
+- [ ] **Samba's passwords** (`/var/lib/samba`) aren't in host-backup: accept it or add them.
+- [ ] **PBS's own config** (`/etc/proxmox-backup`) isn't known to be backed up anywhere.
 - [ ] **Both hosts use one PBS account** for guest backups. What it may do isn't checked yet.
-- [ ] **No scenario for losing PBS itself.**
+- [x] **A scenario for losing PBS itself:** scenario 6.
 - [ ] **BIOS "AC Recovery":** check at the next reboot that the hosts come back after a power cut.
 
 ## Scenario 4: both hosts lost (PBS is fine)
@@ -234,6 +288,30 @@ Today there is **no off-site copy**, so this scenario can only rebuild, not rest
 Fix before this runbook can cover it: an encrypted off-site copy of PBS (or at least Vaultwarden,
 Immich and Paperless). The host-backup archives contain secrets, so an off-site copy must be
 encrypted.
+
+## Scenario 6: PBS is lost
+
+Nothing in the lab stops working, but until it's back there are **no new backups and nothing to restore
+from**. Vaultwarden, photos and documents still have the USB and Pi copies. **Not tested.**
+
+**PBS's boot disk died, the backup drive is fine:**
+
+1. Install the **same major version** (3.4 until the upgrade) with the same hostname and IP
+   (192.168.50.76), without the backup drive connected.
+2. Connect it and mount it at `/mnt/backups` by UUID, with `nofail`. **Never format it.**
+3. UI → Add Datastore: name `pbs-external-wd`, path `/mnt/backups`, Advanced → **Reuse existing
+   datastore**.
+4. Re-create the users, tokens and permissions **with the same names**: each backup group belongs to the
+   user or token that made it. A new token gets a new secret. TODO: the exact permissions.
+5. Re-create the prune jobs (one per namespace: 7 daily, 4 weekly, 6 monthly), the verify job, garbage
+   collection and the ntfy webhook.
+6. The certificate is new, so **the fingerprint is too**: update it in the PBS storage on both hosts and
+   in `all.yml`, put the new token secret in `secrets.yml`, and re-run `host-backup`.
+7. Run every backup once, then a verify.
+
+**The backup drive died:** the history is gone. Put in a new drive, make a new datastore with the same
+name and namespaces, and run every backup **the same day**. Until that finishes, don't patch or change
+anything on the hosts.
 
 ## How you'd find out
 
