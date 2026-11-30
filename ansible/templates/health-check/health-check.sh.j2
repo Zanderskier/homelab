@@ -30,6 +30,7 @@ check() {   # <name> <push url> <expected text> <problem message> <command...>
   shift 4
   out=$(timeout 60 "$@" 2>&1); rc=$?
   fails=$(cat "$STATE/$name" 2>/dev/null || echo 0)
+  [ -n "$url" ] || { [ "$VERBOSE" = 1 ] && echo "$name: NOT REPORTED, no push URL (health_check_push_urls.$name in secrets.yml)"; }
   if [ "$rc" -eq 0 ] && grep -qF -- "$expect" <<<"$out"; then
     [ "$fails" -gt 0 ] && echo "$name: OK again (after $fails failed checks)"
     [ "$VERBOSE" = 1 ] && echo "$name: OK"
