@@ -260,13 +260,13 @@ Done:
 - [x] Disaster-recovery runbook outline; passwords available offline ([docs/disaster-recovery](docs/disaster-recovery/README.md))
 - [x] Disaster-recovery restore tests A–C: single files from host-backup, a whole drive, a tier-1 guest with its data
 - [x] One PBS token per host: neither host can read the other's backups or delete any
+- [x] Storage health checks on both hosts and PBS: SMART, missing or read-only drives, space, thin pools ([docs/monitoring.md](docs/monitoring.md))
 
 Next:
 
-- [ ] Disaster-recovery test D: host rebuild walk-through (in progress: installer, secrets in Vaultwarden, backup coverage)
+- [ ] Disaster-recovery test D: host rebuild walk-through (in progress: installer, fresh vault export)
 - [ ] The Pi's backup share writable only by rsync-data's own login
 - [ ] Upgrade Proxmox Backup Server 3.4 → 4 (Debian 13), to match PVE 9 on both hosts
-- [ ] Storage health checks on both hosts and PBS: SMART, missing or read-only drives, space, thin pools ([docs/monitoring.md](docs/monitoring.md))
 - [ ] More health checks: `patch-guests` runs, the Pi's disk
 - [ ] PBS's own config (`/etc/proxmox-backup`) into a backup
 - [ ] Remaining host config into Ansible (Samba, fstab options)

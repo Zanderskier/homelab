@@ -5,8 +5,8 @@
 - **No secret is ever committed.** `.gitignore` blocks `.env`, `stack.env`, keys and certs, and the
   `lint` workflow fails if one gets committed anyway (tunnel tokens, private keys, env files).
 - **Every secret should have a copy in Vaultwarden**, so anything can be rebuilt if a host is lost.
-  Checked so far: `secrets.yml` and the PBS tokens (added 2026-11-30). Still to check: PBS's root
-  password, see [test D](disaster-recovery/README.md#test-d-in-progress-paper-walk-through).
+  Checked 2026-11-30: `secrets.yml`, the PBS tokens and PBS's root password. The others haven't been
+  checked one by one. Update the copy of `secrets.yml` whenever the file changes.
 - **Anything that was ever committed is treated as leaked** and gets rotated.
 
 ## Where each kind of secret lives

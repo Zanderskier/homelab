@@ -111,7 +111,9 @@ health_checks:
   `health_check_push_urls.<name>` in `/ansible_config/secrets.yml`, installed in
   `/etc/health-check.env` (0600).
 - **Adding a check:** add an entry, a push monitor and its URL, then run `health-check`.
-- **Run by hand:** `/usr/local/sbin/health-check` in a terminal prints every result.
+- **Run by hand:** `/usr/local/sbin/health-check` in a terminal prints every result. `NOT REPORTED` means
+  the check has no push URL: look for its name **indented under** `health_check_push_urls:`. (On
+  2026-11-30 three URLs were at the top level of `secrets.yml`, so the checks passed and reported to nobody.)
 
 ### Storage (`check-storage`)
 
