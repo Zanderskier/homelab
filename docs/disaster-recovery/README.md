@@ -262,7 +262,8 @@ Gaps found:
   weren't in any job: they were unused, and were deleted on 2026-11-30.
 - [x] **Hand-made files outside the archives:** none in `/usr/local` on either host.
 - [ ] **Samba's passwords** (`/var/lib/samba`) aren't in host-backup: accept it or add them.
-- [ ] **PBS's own config** (`/etc/proxmox-backup`) isn't known to be backed up anywhere.
+- [x] **PBS's own config** (`/etc/proxmox-backup`) is in host-backup since 2026-12-01. A restored copy was
+  identical to the live one, owners and modes included. Putting it on a new PBS is untested.
 - [x] **Both hosts used one PBS account** that could delete every backup. Now one token per host, each
   limited to its own backups (2026-11-30).
 - [x] **A scenario for losing PBS itself:** scenario 6.
@@ -284,7 +285,10 @@ Today there is **no off-site copy**, so this scenario can only rebuild, not rest
 
 - The repo (GitHub mirror) rebuilds the stacks, Ansible and docs.
 - Passwords: the encrypted export on the USB sticks, if they survived (they're in the house).
-- Photos and documents: **lost** unless they're somewhere else.
+- **The Pi's SSD is the one thing to grab on the way out:** photos, documents and Vaultwarden as of
+  01:00 that night. It's a plain ext4 disk: plug it into any Linux machine. The vault's items are still
+  encrypted with the master password, but the documents and photos aren't.
+- Photos and documents: **lost** if neither that nor another copy made it out.
 
 Fix before this runbook can cover it: an encrypted off-site copy of PBS (or at least Vaultwarden,
 Immich and Paperless). The host-backup archives contain secrets, so an off-site copy must be
