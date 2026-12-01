@@ -302,7 +302,20 @@ from**. Vaultwarden, photos and documents still have the USB and Pi copies. **No
 2. Connect it and mount it at `/mnt/backups` by UUID, with `nofail`. **Never format it.**
 3. UI → Add Datastore: name `pbs-external-wd`, path `/mnt/backups`, Advanced → **Reuse existing
    datastore**.
-4. Re-create the users, tokens and permissions **with the same names**: each backup group belongs to the
+4. **Try PBS's own backup first** (host-backup, untested). On the new PBS, restore the `etc` archive and copy
+   back `/etc/proxmox-backup`: users, tokens with their secrets, permissions, jobs and the certificate, so
+   the hosts need no change. Then skip to step 7.
+
+   ```bash
+   mkdir -m 700 /root/old
+   proxmox-backup-client snapshot list --ns hosts --repository root@pam@localhost:pbs-external-wd
+   proxmox-backup-client restore host/proxmox-backup/<time> etc.mpxar /root/old/etc --ns hosts --repository root@pam@localhost:pbs-external-wd
+   systemctl stop proxmox-backup-proxy proxmox-backup
+   cp -a /root/old/etc/proxmox-backup/. /etc/proxmox-backup/
+   systemctl start proxmox-backup proxmox-backup-proxy
+   ```
+
+   **If that isn't possible,** re-create the users, tokens and permissions **with the same names**: each backup group belongs to the
    user or token that made it. A new token gets a new secret. The users and roles are in
    [hardening.md](../hardening.md#pbs-one-token-per-host-and-no-host-can-delete-backups).
 5. Re-create the prune jobs (one per namespace: 7 daily, 4 weekly, 6 monthly), the verify job, garbage

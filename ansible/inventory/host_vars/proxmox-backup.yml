@@ -12,3 +12,15 @@ check_storage:
   mounts:
     /: 85
     /mnt/backups: 80
+
+# PBS's own config (playbooks/host-backup.yml): users, tokens, permissions, jobs, certificate. It's on
+# the boot disk and the backups are on the other drive, so a dead boot disk doesn't lose it.
+# It holds PBS's private keys, so any off-site copy must be encrypted.
+host_backup_paths: []              # no data drives: the backup drive must not back up itself
+host_backup_config_paths:          # instead of the Proxmox hosts' list (PBS has no /etc/pve)
+  - name: etc
+    path: /etc
+  - name: root
+    path: /root
+host_backup_id: proxmox-backup     # shows in PBS as host/proxmox-backup
+host_backup_time: "02:15"          # Pacific; before the hosts' own backups

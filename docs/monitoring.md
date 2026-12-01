@@ -16,7 +16,7 @@ PBS verify / prune / GC ───────(severity error)──► PBS webho
 | What | Source | Alerts when |
 |---|---|---|
 | `rsync-data` (little-skynet, 01:00) | Kuma push monitor, heartbeat 25 h | A run fails (at once), or no run for 25 h |
-| `host-backup` (skynet 02:30, little-skynet 02:45) | One Kuma push monitor per host, heartbeat 25 h | A run fails, a drive isn't mounted (at once), or no run for 25 h |
+| `host-backup` (PBS 02:15, skynet 02:30, little-skynet 02:45) | One Kuma push monitor per machine, heartbeat 25 h | A run fails, a drive isn't mounted (at once), or no run for 25 h |
 | Guest backups (little-skynet 03:00, skynet 03:30) | PVE notifications on each host | A job ends with an error |
 | PBS verify, prune, garbage collection | PBS notifications | A job ends with an error |
 | Plex can use the GPU (skynet, every 5 min) | `health-check` → Kuma push monitor, heartbeat 15 min | Two failed checks in a row (10 min), or no check for 15 min |
