@@ -24,13 +24,13 @@ for d in /root /mnt/*; do mountpoint -q "$d" || [ "$d" = /root ] || continue
 |---|---|---|---|
 | `/root` | `777` (skynet), owned by `alex` (little-skynet) | `root:root 700`, nothing group/world-writable | Anyone who could edit root's `.bashrc` would get root the next time root logged in |
 | `/root/.ssh` | `777` | `700` | Holds root's authorized keys |
-| `/root/.smbcredentials` | `777` / `alex 755` | `root:root 600` | The SMB share's username and password. Mounts run as root, so nothing else needs it |
+| `/root/.smbcredentials` | `777` / `alex 755` | Deleted on both (2026-12-01). little-skynet has `/root/.smbcredentials-pi`, `root:root 600` | The Pi share's login. Mounts run as root, so nothing else needs it |
 | `/root/rsync-data.sh` (little-skynet) | owned by `alex` | `root:root`, not group/world-writable | Root's cron ran it nightly: whoever could edit it became root at 01:00. Now replaced by `/usr/local/sbin/rsync-data` (Ansible, `root:root 0750`) |
 
 ```bash
 chown -R root:root /root && chmod 700 /root && chmod -R go-w /root
-chmod 700 /root/.ssh && chmod 600 /root/.smbcredentials
-stat -c '%A %U:%G %n' /root /root/.ssh /root/.smbcredentials    # drwx------ / drwx------ / -rw-------
+chmod 700 /root/.ssh
+stat -c '%A %U:%G %n' /root /root/.ssh /root/.smbcredentials-pi    # drwx------ / drwx------ / -rw-------  (the last on little-skynet only)
 ```
 
 **Rule for hand-made scripts:** anything root runs (cron, systemd) is owned by root and writable
@@ -131,6 +131,23 @@ encrypt or delete it, `_versions` folders included.
   It finishes before the 02:45 host-backup and the 03:00 PBS job. Each run ends with a `RESULT`
   line in `journalctl -u rsync-data.service`.
 
+## The Pi's copy: one writer
+
+The Pi's `data-backup` share (`/mnt/data`, the second nightly copy) was writable with the personal SMB
+login, so a PC with that login saved could wipe the copy, `_versions` included. Since 2026-12-01:
+
+- **Only `backup-writer` can write:** a system user with no shell and a random password (Vaultwarden, and
+  `/root/.smbcredentials-pi` on little-skynet). It owns the files, because only an owner can set their
+  dates. The share has `read only = yes` and `write list = backup-writer`.
+- **The personal login can browse,** but not write, and can't open the Vaultwarden folders (`700`).
+- **A missing SSD can't cause harm:** fstab has `nofail,x-systemd.device-timeout=30s`, and the empty
+  folder is immutable, so rsync can't fill the SD card.
+- **Not covered:** an account with `sudo` on the Pi can still change anything.
+
+Check on the Pi: `testparm -s --section-name=data-backup` shows `write list` and no `read only = No`.
+Tested: rsync-data ran through it (`RESULT: OK`), and from Windows browsing works while creating a file and
+opening the vault folder are refused. smb.conf and fstab on the Pi are hand-made.
+
 ## Vaultwarden's files are root-only
 
 Found during restore test C (2026-11-29): the live folder and its copies were `755`, with the signing
@@ -145,7 +162,7 @@ Browser's container mounts only `cloud-data`, so it never saw them.
 | USB: `/mnt/temp-mnt/vaultwarden_backup` and `_versions/vaultwarden_backup` | `755` | `root 700` |
 | Old copies: `file-browser-data/vaultwarden` on the USB disk and the Pi | Left from before 2026-11-20 | Deleted, after checking both newer copies (`ok`, 1484 items; the old ones had 1472) |
 | Pi copy, as seen from little-skynet (`/mnt/data-backup`) | Any account on the host | Root only: `file_mode=0600,dir_mode=0700` in fstab |
-| Pi copy, on the Pi | Folders `2770`, files `660`, group `smbshare` | Unchanged, see [Still open](#still-open) |
+| Pi copy, on the Pi | Folders `2770`, files `660`, group `smbshare` | Folder `700`, owner `backup-writer` (2026-12-01) |
 
 - **Closing the folder is enough.** Nobody can reach a file inside a `700` folder, whatever the
   file's own mode. The nightly rsync copies the folder's mode from the live one (the Pi's share
@@ -259,10 +276,6 @@ UUIDs and serials, never `/dev/nvmeXn1`.
   the host. Converting them to unprivileged (with ID-mapped bind mounts) is planned.
 - **The old PBS account `Backup-control-account@pbs`** is disabled and has no permissions (2026-12-01).
   Delete it after a quiet week.
-- **The Pi's copy can be changed over SMB.** Its `data-backup` share is read-write for everyone in
-  the Pi's `smbshare` group, because rsync-data writes through it. Any other login in that group can
-  delete that copy, `_versions` included, and read Vaultwarden's files. The fix is a login that only
-  rsync-data uses, with everyone else read-only or off the share.
 - **Host config into Ansible** (Samba, fstab options), so this page becomes code. The rsync script
   is done (`rsync-data`).
 
