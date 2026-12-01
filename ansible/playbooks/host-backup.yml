@@ -1,5 +1,5 @@
 ---
-# Installs a nightly backup, on a Proxmox host, of folders that Proxmox's own backups skip.
+# Installs a nightly backup, on the Proxmox hosts and PBS, of folders that Proxmox's own backups skip.
 #
 # Proxmox backs up each container's own disk but never its bind mounts (the mpX: /mnt/... lines),
 # so data kept on a host drive and mounted into containers (e.g. Gitea on /mnt/nvme1) is in no
@@ -14,7 +14,7 @@
 # extra_vars host_backup_run_now=true also runs one backup at the end and shows its log.
 # Check mode shows each file change and runs nothing.
 - name: Host folder backups to Proxmox Backup Server
-  hosts: proxmox
+  hosts: proxmox:pbs
   become: true
   gather_facts: false
   tasks:
@@ -37,7 +37,7 @@
           LXC (see ansible/README.md). Nothing was installed.
         quiet: true
 
-    - name: Check proxmox-backup-client is installed (it comes with Proxmox VE)
+    - name: Check proxmox-backup-client is installed (it comes with Proxmox VE and PBS)
       ansible.builtin.command: proxmox-backup-client version
       changed_when: false
       check_mode: false

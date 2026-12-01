@@ -216,6 +216,7 @@ portainer_api_token: 'ptr_...'        # optional: lets portainer-discover list e
 pbs_host_backup_secrets:             # host-backup: one PBS API token per host (host-backup@pbs!<host>)
   skynet: '...'
   little-skynet: '...'
+  proxmox-backup: '...'
 ```
 
 Keep the single quotes: the hashes contain `$`. Store both passwords and the break-glass name in
@@ -447,7 +448,10 @@ but whose size and mtime didn't (rare, e.g. a tool that restores the old mtime).
 guest's config, storage and backup jobs, and hand-made scripts in `/root`. `/etc/pve`
 is its own archive because it's a separate filesystem (Proxmox's pmxcfs) mounted on `/etc`, and the
 client never crosses into another filesystem: the `etc` archive alone would silently leave it out.
-These archives hold secrets (`/etc/pve/priv`, the PBS token, SMB credentials), so an off-site copy
+**PBS too.** PBS sends its own `/etc` (users, tokens, permissions, jobs, certificate) and `/root` at 02:15, as
+`host/proxmox-backup`. The list is in `host_vars/proxmox-backup.yml`.
+
+These archives hold secrets (`/etc/pve/priv`, PBS's keys, the PBS token, SMB credentials), so an off-site copy
 must be encrypted. To get one file back, e.g. a guest's config: PBS UI → `host/<host>` → a
 snapshot → `pve.mpxar` → `lxc/107.conf` → Download.
 
