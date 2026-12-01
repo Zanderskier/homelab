@@ -189,6 +189,9 @@ skynet really could restore little-skynet's host secrets (tested 2026-11-29). No
 - **Don't log in to PBS as root from a host:** the client keeps the login on that host. Do it on PBS, then
   `proxmox-backup-client logout`.
 
+All guests and both host-backups succeeded on the first night (2026-12-01). The unused users `homarr` and
+`backup-control-1` and the permissions on a datastore that no longer exists were removed.
+
 Tested 2026-11-30 on both hosts: a guest backup and a host-backup succeed; deleting its own new backup is
 refused; listing the other host's namespace is refused; restoring the other's host backup fails with
 `backup owner check failed`.
@@ -253,9 +256,9 @@ UUIDs and serials, never `/dev/nvmeXn1`.
 - **Privileged containers with full device access** (`lxc.cgroup2.devices.allow: a`):
   little-skynet CT 100 and 101, skynet CT 100 and 102. Root in those containers is close to root on
   the host. Converting them to unprivileged (with ID-mapped bind mounts) is planned.
-- **The old PBS account `Backup-control-account@pbs`** still exists until the new tokens have had a good
-  night. Then: disable it, delete `/root/PBS.pw.old` on both hosts, and remove the unused PBS users and
-  permissions.
+- **The old PBS account `Backup-control-account@pbs`** is disabled and has no permissions (2026-12-01).
+  Delete it after a quiet week.
+- **PBS's `/mnt/backups` has no `nofail` in fstab,** so PBS may not boot if the backup drive is missing.
 - **The Pi's copy can be changed over SMB.** Its `data-backup` share is read-write for everyone in
   the Pi's `smbshare` group, because rsync-data writes through it. Any other login in that group can
   delete that copy, `_versions` included, and read Vaultwarden's files. The fix is a login that only
@@ -265,5 +268,5 @@ UUIDs and serials, never `/dev/nvmeXn1`.
 
 Checked and fine: only CT 100 (writers) and CT 103 (Plex) mount `/mnt/media`
 (`grep -H /mnt/media /etc/pve/lxc/*.conf`); Gitea and the CI runner no longer do.
-- **Monitoring:** a missing drive or a failed backup now alerts the phone ([monitoring.md](monitoring.md)).
-  Disk health (SMART) and disk space aren't watched yet.
+- **Monitoring:** a missing drive, a failed backup, disk health and disk space alert the phone
+  ([monitoring.md](monitoring.md)).

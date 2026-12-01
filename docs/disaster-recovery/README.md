@@ -166,7 +166,7 @@ Signs: the host won't boot, or its boot disk is gone. The data drives may be fin
 
 1. **Disconnect the data drives**, or be certain of the boot disk's model in the installer (table under
    test D): the installer erases the disk you pick.
-2. **Install Proxmox VE 9** with the same hostname and IP (192.168.50.8 or .220, gateway
+2. **Install Proxmox VE 9** (ISO in the JetKVM's storage, or on the USB stick) with the same hostname and IP (192.168.50.8 or .220, gateway
    192.168.50.1, DNS 192.168.50.2). Set the network in the installer. Don't copy the old
    `interfaces` file: the card may get another name (skynet uses `nic0`, little-skynet
    `enp0s31f6`). skynet also has an empty bridge, `vmbr1`. Reconnect the drives and patch.
@@ -239,9 +239,9 @@ Signs: the host won't boot, or its boot disk is gone. The data drives may be fin
     `health-check` (skynet). `/usr/local/sbin` holds only what these install.
 15. Run host-backup and a guest backup, see Kuma turn green, then delete `/root/old` (it holds secrets).
 
-### Test D: in progress (paper walk-through)
+### Test D: done on paper
 
-Started 2026-11-29: could a host with a dead boot disk be rebuilt from what exists today?
+2026-11-29 to 2026-12-01: could a host with a dead boot disk be rebuilt from what exists today?
 
 | | skynet | little-skynet |
 |---|---|---|
@@ -252,11 +252,11 @@ Started 2026-11-29: could a host with a dead boot disk be rebuilt from what exis
 
 Gaps found:
 
-- [ ] **No installer.** Plan: the Proxmox VE ISO in both JetKVMs' storage plus a labelled USB stick, and
-  the PBS ISO (3.4 until the upgrade).
+- [x] **No installer.** Now the ISOs are on both JetKVMs and on USB, with their SHA256 checked, and they
+  booted on a spare laptop (2026-12-01). Not yet booted through a JetKVM on a host.
 - [x] **The PBS secrets and `secrets.yml` weren't in Vaultwarden.** Now they are: PBS's root password, the
   tokens and `secrets.yml`, and opening them on a phone offline worked (2026-11-30).
-- [ ] **A fresh encrypted export** of the vault for the safe, made after that.
+- [x] **A fresh encrypted export** of the vault for the safe, made after that (2026-11-30).
 - [x] **Backup coverage checked (2026-11-30):** every running guest has a backup from that night, and so
   do skynet's templates 102 and 105 and little-skynet's 104. skynet's VM 104, VM 106, VM 502 and CT 201
   weren't in any job: they were unused, and were deleted on 2026-11-30.

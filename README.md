@@ -261,10 +261,10 @@ Done:
 - [x] Disaster-recovery restore tests A–C: single files from host-backup, a whole drive, a tier-1 guest with its data
 - [x] One PBS token per host: neither host can read the other's backups or delete any
 - [x] Storage health checks on both hosts and PBS: SMART, missing or read-only drives, space, thin pools ([docs/monitoring.md](docs/monitoring.md))
+- [x] Disaster-recovery test D: host rebuild on paper
 
 Next:
 
-- [ ] Disaster-recovery test D: host rebuild walk-through (in progress: installer, fresh vault export)
 - [ ] The Pi's backup share writable only by rsync-data's own login
 - [ ] Upgrade Proxmox Backup Server 3.4 → 4 (Debian 13), to match PVE 9 on both hosts
 - [ ] More health checks: `patch-guests` runs, the Pi's disk
