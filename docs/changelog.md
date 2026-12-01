@@ -7,6 +7,7 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
 
 - **First night on the per-host PBS tokens:** every guest and both hosts backed up. The old all-powerful
   account is disabled, and unused PBS users and permissions are gone.
+- **PBS backs up its own config** nightly (host-backup, its own token and monitor), restored and compared.
 - **Test D (host rebuild on paper) done:** installers with checked hashes, secrets in Vaultwarden, a fresh
   export in the safe. [Findings](disaster-recovery/README.md#test-d-done-on-paper).
 

@@ -177,6 +177,7 @@ skynet really could restore little-skynet's host secrets (tested 2026-11-29). No
 | little-skynet's guest backups | `pve@pbs!little-skynet` | `DatastoreBackup` | namespace `little-skynet` |
 | skynet's host-backup | `host-backup@pbs!skynet` | `DatastoreBackup` | namespace `hosts` |
 | little-skynet's host-backup | `host-backup@pbs!little-skynet` | `DatastoreBackup` | namespace `hosts` |
+| PBS's own config | `host-backup@pbs!proxmox-backup` | `DatastoreBackup` | namespace `hosts` |
 
 - **`DatastoreBackup` can add and restore backups, not delete them.** Pruning is done by PBS's own prune
   jobs (the hosts' storage has `keep-all=1`). To delete a backup, use the PBS UI.
@@ -227,7 +228,7 @@ drive. Both hosts now handle this:
 4. **host-backup checks every folder is a mounted drive** before backing it up. An empty folder
    would otherwise "succeed" and replace good backups.
 
-Tested with a real reboot of both hosts after patching (November 2026): every drive mounted, the
+PBS's backup drive got the same `nofail` on 2026-12-01 (no reboot since). Tested with a real reboot of both hosts after patching (November 2026): every drive mounted, the
 immutable bits survived, no failed units.
 
 The NVMe device numbers on skynet changed between two boots, which is why fstab and the docs use
@@ -258,7 +259,6 @@ UUIDs and serials, never `/dev/nvmeXn1`.
   the host. Converting them to unprivileged (with ID-mapped bind mounts) is planned.
 - **The old PBS account `Backup-control-account@pbs`** is disabled and has no permissions (2026-12-01).
   Delete it after a quiet week.
-- **PBS's `/mnt/backups` has no `nofail` in fstab,** so PBS may not boot if the backup drive is missing.
 - **The Pi's copy can be changed over SMB.** Its `data-backup` share is read-write for everyone in
   the Pi's `smbshare` group, because rsync-data writes through it. Any other login in that group can
   delete that copy, `_versions` included, and read Vaultwarden's files. The fix is a login that only
