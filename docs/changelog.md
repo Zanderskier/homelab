@@ -3,6 +3,13 @@
 Notable changes to the lab, newest first: what changed, how, and what it fixed. Details live in
 the linked pages; small updates (Renovate bumps) are in the Git history.
 
+## 2026-12-01: PBS split finished, test D done
+
+- **First night on the per-host PBS tokens:** every guest and both hosts backed up. The old all-powerful
+  account is disabled, and unused PBS users and permissions are gone.
+- **Test D (host rebuild on paper) done:** installers with checked hashes, secrets in Vaultwarden, a fresh
+  export in the safe. [Findings](disaster-recovery/README.md#test-d-done-on-paper).
+
 ## 2026-11-30: PBS access split per host
 
 - **One PBS token per host**, for guest backups and for host-backup. Before, either host could delete
@@ -26,7 +33,7 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
   tokens. [monitoring.md](monitoring.md#2026-11-26-a-push-url-on-the-wrong-monitor)
 - **Test D (host rebuild on paper) started:** no Proxmox installer exists, and the PBS secrets and
   `secrets.yml` aren't in Vaultwarden. Half of skynet's guests would survive its boot disk.
-  [Findings](disaster-recovery/README.md#test-d-in-progress-paper-walk-through).
+  [Findings](disaster-recovery/README.md#test-d-done-on-paper).
 - **Found, not fixed yet:** both hosts share one PBS token, so each can read the other's host backups.
 
 ## 2026-11-24 – 2026-11-25: hardening, patching, alerting
