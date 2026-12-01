@@ -263,10 +263,10 @@ Done:
 - [x] Storage health checks on both hosts and PBS: SMART, missing or read-only drives, space, thin pools ([docs/monitoring.md](docs/monitoring.md))
 - [x] Disaster-recovery test D: host rebuild on paper
 - [x] PBS backs up its own config
+- [x] The Pi's backup share is writable only by rsync-data's own login
 
 Next:
 
-- [ ] The Pi's backup share writable only by rsync-data's own login
 - [ ] Upgrade Proxmox Backup Server 3.4 → 4 (Debian 13), to match PVE 9 on both hosts
 - [ ] More health checks: `patch-guests` runs, the Pi's disk
 - [ ] Remaining host config into Ansible (Samba, fstab options)

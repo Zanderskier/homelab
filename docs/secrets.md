@@ -19,6 +19,7 @@
 | Portainer agent secret (`portainer_agent_secret`) | `/ansible_config/secrets.yml` | `portainer.yml`: the server and every agent share it (`AGENT_SECRET`) |
 | PBS API token secrets (`pbs_host_backup_secrets`, one token per host: `host-backup@pbs!<host>`) | `/ansible_config/secrets.yml`, installed as `/etc/host-backup.env` (mode 600) on each Proxmox host | `host-backup.yml` |
 | PBS guest-backup token secrets (`pve@pbs!skynet`, `pve@pbs!little-skynet`) | Vaultwarden, and `/etc/pve/priv/storage/PBS.pw` on that host | Proxmox's nightly guest backups |
+| Pi share login (`backup-writer`) | Vaultwarden, and `/root/.smbcredentials-pi` (mode 600) on little-skynet | rsync-data's mount of the Pi |
 | Cloudflare tunnel token | Portainer stack variable `TUNNEL_TOKEN1` | `stacks/shared/cloudflared` |
 | Gitea read-only token for Portainer Git stacks | Portainer (each stack's repository credentials) | Portainer polling `main` |
 | Uptime Kuma push URLs (`rsync_data_push_url`, `host_backup_push_urls`) | `/ansible_config/secrets.yml`, installed as `/etc/rsync-data.env` / `/etc/host-backup.env` (mode 600) | `rsync-data.yml`, `host-backup.yml`: each run reports to its push monitor. See [monitoring.md](monitoring.md) |
