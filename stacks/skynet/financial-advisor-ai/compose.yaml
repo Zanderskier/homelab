@@ -1,0 +1,33 @@
+# Financial Advisor AI: database for the market-research agent.
+# Runs on VM 106 "financial-advisor-ai" (192.168.50.57). App code: gitea alex/financial-advisor-ai.
+# Phase 1: Postgres only. The collector runs by hand on the VM while it's being written;
+# later phases add collector/summarizer/analyst/web/ntfy services here.
+#
+# Portainer stack variables: POSTGRES_PASSWORD (also kept in Vaultwarden).
+#
+# Image: Postgres 18 with the pgvector extension (used from Phase 2 for memory search).
+# Renovate only updates within -pg18; a Postgres major upgrade needs a dump and restore.
+
+services:
+  db:
+    image: docker.io/pgvector/pgvector:0.8.7-pg18
+    container_name: advisor-db
+    restart: always
+    environment:
+      POSTGRES_DB: advisor
+      POSTGRES_USER: advisor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the Portainer stack}
+      TZ: America/Los_Angeles
+    # Postgres 18 images keep data under /var/lib/postgresql/18/docker, so mount the parent folder.
+    volumes:
+      - /srv/financial-advisor-ai/postgres:/var/lib/postgresql
+    # Only reachable from the VM itself (development, and later the other services use the
+    # compose network). Nothing on the LAN can connect.
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U advisor -d advisor"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    shm_size: 256mb
