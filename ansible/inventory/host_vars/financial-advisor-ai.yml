@@ -1,0 +1,6 @@
+# VM 106: Financial Advisor AI (app repo: gitea alex/financial-advisor-ai).
+
+# Extra SSH keys for alex on THIS host only (users.yml adds them to ansible/files/alex.pub).
+# The desktop "Medusa" key is used for building and testing the advisor app on this VM.
+admin_extra_keys:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHWWXLRghb+EYETkIkumHRIUE6OsMSvHYZtWMAR0rZil advisor-dev@Medusa
