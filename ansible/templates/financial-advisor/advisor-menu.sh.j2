@@ -6,18 +6,34 @@
 # Every action runs "sudo advisor ..." (asks for your sudo password once in a while).
 set -u
 A="sudo /usr/local/bin/advisor"
-PAGER_CMD="less -R -F -X"
+
+ask() { read -r -p "$1" REPLY; }
+pause() { read -r -p $'\nPress Enter for the menu ' _; }
+
+# Run an advisor command, THEN show its output. Running it first lets sudo ask for the password
+# normally (piping straight into a pager hid the prompt), and short output is printed and kept
+# on screen until Enter (a pager that exits at once let the menu clear it).
+show() {
+  local tmp lines
+  tmp=$(mktemp)
+  $A "$@" >"$tmp" 2>&1
+  lines=$(tput lines 2>/dev/null || echo 24)
+  if [ "$(wc -l <"$tmp")" -lt $((lines - 3)) ]; then
+    cat "$tmp"
+    pause
+  else
+    less -R -X "$tmp"          # long output: scroll with the arrow keys / space, q to go back
+  fi
+  rm -f "$tmp"
+}
 
 if [ $# -gt 0 ]; then
   case "$1" in
-    report) shift; $A report show "$@" | $PAGER_CMD ;;
+    report) shift; show report show "$@" ;;
     *) $A "$@" ;;
   esac
   exit
 fi
-
-ask() { read -r -p "$1" REPLY; }
-pause() { read -r -p $'\nPress Enter for the menu ' _; }
 
 while true; do
   clear
@@ -43,9 +59,9 @@ while true; do
 MENU
   ask $'\n Choose: '
   case "$REPLY" in
-    1) $A report show | $PAGER_CMD ;;
+    1) show report show ;;
     2) $A report list; ask $'\nReport id to read (Enter = back): '
-       [ -n "$REPLY" ] && $A report show "$REPLY" | $PAGER_CMD ;;
+       [ -n "$REPLY" ] && show report show "$REPLY" ;;
     3) $A ledger show; pause ;;
     4) $A ledger show | sed -n '/waiting/,$p'
        ask $'\nRecommendation id you placed: '; id=$REPLY
@@ -72,7 +88,7 @@ MENU
     7) $A status; pause ;;
     8) ask "Which: market, or a ticker like NVDA (Enter = market): "; scope=${REPLY:-market}
        ask "Period: day, week or month (Enter = day): "; period=${REPLY:-day}
-       $A digest "$scope" --period "$period" | $PAGER_CMD ;;
+       show digest "$scope" --period "$period" ;;
     9) $A ledger trades
        ask $'
 Trade id to correct (Enter = back): '; id=$REPLY
@@ -85,12 +101,12 @@ Trade id to correct (Enter = back): '; id=$REPLY
        [ -n "$price" ] && args+=(--price "$price")
        [ -n "$day" ] && args+=(--day "$day")
        $A "${args[@]}"; pause ;;
-    10) $A rules | $PAGER_CMD ;;
+    10) show rules ;;
     11) $A earnings; pause ;;
-    12) $A scorecard | $PAGER_CMD ;;
-    13) $A risk | $PAGER_CMD ;;
-    14) $A regime | $PAGER_CMD ;;
-    15) $A evaluate | $PAGER_CMD ;;
+    12) show scorecard ;;
+    13) show risk ;;
+    14) show regime ;;
+    15) show evaluate ;;
     q|Q) exit 0 ;;
   esac
 done
