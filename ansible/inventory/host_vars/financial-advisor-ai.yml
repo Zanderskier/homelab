@@ -4,3 +4,21 @@
 # The desktop "Medusa" key is used for building and testing the advisor app on this VM.
 admin_extra_keys:
   - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHWWXLRghb+EYETkIkumHRIUE6OsMSvHYZtWMAR0rZil advisor-dev@Medusa
+
+# --- The app and its collectors (playbooks/financial-advisor.yml) ---
+# LAN address, so the install doesn't depend on the Cloudflare tunnel.
+advisor_repo_url: http://192.168.50.124:3000/alex/financial-advisor-ai.git
+# A branch, tag or commit of the app repo. Re-run the playbook after changing it.
+advisor_version: main
+# renovate: datasource=github-releases depName=astral-sh/uv
+advisor_uv_version: 0.13.13
+# The SEC requires every program to identify itself with a contact address.
+advisor_sec_user_agent: financial-advisor-ai sec@failsafe.work
+
+# When each collector runs (systemd calendar expressions, Pacific time).
+advisor_collectors:
+  rss: "*-*-* 00/3:10"          # news every 3 hours (feeds only show the latest items)
+  prices: "Mon..Fri 14:00"      # an hour after the US market closes (13:00 Pacific)
+  sec: "*-*-* 07,19:30"         # SEC filings: morning, and after EDGAR closes (19:00 Pacific)
+  policy: "Mon..Fri 05:30"      # the Federal Register publishes around 03:00 Pacific on workdays
+  congress: "*-*-* 08:00"       # House trade reports

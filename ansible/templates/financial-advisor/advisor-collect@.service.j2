@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+# One collector run, e.g. advisor-collect@rss.service runs "advisor collect rss".
+[Unit]
+Description=Financial Advisor AI collector: %i
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=advisor
+Group=advisor
+ExecStart=/usr/local/bin/advisor collect %i
+# A stuck download must not block the next run forever.
+TimeoutStartSec=1h
+Nice=10
+# Read-only system, writable only where the app keeps its cache and virtualenv.
+ProtectSystem=strict
+ReadWritePaths={{ advisor_home }}
+PrivateTmp=true
+NoNewPrivileges=true

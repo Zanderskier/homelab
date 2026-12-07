@@ -551,6 +551,36 @@ Prune `archive/` by hand when the disk needs it. The log ends with `RESULT: OK` 
 The files live on skynet's `/mnt/nvme0/survival` (bind mount `/srv/survival`), so the guest
 backup doesn't include them. host-backup does (`nvme0` archive).
 
+## Financial Advisor AI (`financial-advisor`)
+
+VM 106 (`financial-advisor-ai`, .57) runs the market-research agent from the app repo
+`alex/financial-advisor-ai`. Its database is the Portainer stack `stacks/skynet/financial-advisor-ai`
+(Postgres, only reachable from the VM). The playbook installs:
+
+```
+/opt/financial-advisor-ai/app              the app at advisor_version (default: main)
+/etc/financial-advisor-ai/advisor.env      database password, SEC contact (0640, root:advisor)
+/usr/local/bin/advisor                     any app command as the advisor user: sudo advisor collect rss
+advisor-collect@<name>.service + .timer    one per collector; schedules in advisor_collectors
+```
+
+Settings: `inventory/host_vars/financial-advisor-ai.yml`. Secrets in `/ansible_config/secrets.yml`:
+
+```yaml
+advisor_gitea_token: '...'      # Gitea > Settings > Applications: read-only repository access
+advisor_db_password: '...'      # the stack's POSTGRES_PASSWORD (Vaultwarden), letters and digits only
+```
+
+- **Update the app:** re-run the playbook (it pulls `advisor_version`, installs the packages pinned in
+  `uv.lock`, and applies new database migrations). Dry run first.
+- **Logs:** `journalctl -u 'advisor-collect@*' --since today`. Every run also leaves a row in the
+  `collector_runs` table and ends with `RESULT: OK` or `RESULT: FAILED`.
+- **Run collectors now:** the playbook with `advisor_run_now=true`, or one by hand on the VM:
+  `sudo systemctl start advisor-collect@rss.service`.
+- **History backfills** (first install only, takes ~10 minutes each): `sudo advisor collect prices --backfill`,
+  then the same for `sec`, `policy` and `congress`.
+- The dev key from the desktop "Medusa" is allowed on this VM only (`admin_extra_keys` in host_vars).
+
 ## Maintenance
 
 - **The Ansible LXC** installs its own security updates (unattended-upgrades). Ansible doesn't

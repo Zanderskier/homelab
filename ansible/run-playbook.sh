@@ -28,6 +28,7 @@ case "$PLAYBOOK" in
   runner-prune)       WHAT="Installs/updates the daily cleanup of the CI runner's inner Docker images (Renovate leaves ~1 GB per version)." ;;
   docker)             WHAT="Installs Docker CE from Docker's own repository on the docker_hosts group. Safe to run again." ;;
   kiwix-update)       WHAT="Installs/updates the monthly Kiwix ZIM update on survival. extra_vars kiwix_update_run_now=true also starts one now (in the background)." ;;
+  financial-advisor)  WHAT="Installs/updates the Financial Advisor AI app and its daily data collectors on VM 106. extra_vars advisor_run_now=true also starts every collector once." ;;
   host-backup)        WHAT="Installs/updates the nightly backup of host folders (e.g. /mnt/nvme1) to PBS. extra_vars host_backup_run_now=true also runs one now." ;;
   rsync-data)         WHAT="Installs/updates the nightly copies of critical data (Vaultwarden, documents, photos) to the USB disk and the Pi. extra_vars rsync_data_run_now=dry (or true) also runs one now." ;;
   health-check)       WHAT="Installs/updates the 5-minute health checks (e.g. Plex GPU) that report to Uptime Kuma. extra_vars health_check_run_now=true also runs them once." ;;

@@ -1,0 +1,190 @@
+---
+# Financial Advisor AI on VM 106: installs the app and its daily data collectors.
+#   /opt/financial-advisor-ai/app           the app (gitea alex/financial-advisor-ai) at advisor_version
+#   /etc/financial-advisor-ai/advisor.env   database password, SEC contact ... (0640, root:advisor)
+#   /usr/local/bin/advisor                  runs any app command as the right user with that env:
+#                                           sudo advisor collect rss | sudo advisor migrate
+#   advisor-collect@<name>.service + .timer one per collector, schedules in host_vars
+# The database itself is the Portainer stack stacks/skynet/financial-advisor-ai.
+# Settings: inventory/host_vars/financial-advisor-ai.yml. Secrets (secrets.yml on the Ansible LXC):
+# advisor_gitea_token (read-only token for the app repo) and advisor_db_password.
+#
+# Re-run it to update the app to advisor_version. Database migrations run on every real run.
+# extra_vars advisor_run_now=true also starts every collector once (in the background).
+- name: Financial Advisor AI
+  hosts: financial-advisor-ai
+  become: true
+  gather_facts: false
+  vars:
+    advisor_home: /opt/financial-advisor-ai
+    advisor_app: /opt/financial-advisor-ai/app
+  pre_tasks:
+    - name: Check secrets.yml provided everything
+      ansible.builtin.assert:
+        that:
+          - advisor_gitea_token is defined and advisor_gitea_token | length > 0
+          - advisor_db_password is defined and advisor_db_password is match('^[A-Za-z0-9]+$')
+        fail_msg: >-
+          /ansible_config/secrets.yml needs advisor_gitea_token (Gitea > Settings > Applications,
+          read-only repository access) and advisor_db_password (the Portainer stack's
+          POSTGRES_PASSWORD, letters and digits only). See ansible/README.md, "Financial Advisor AI".
+        quiet: true
+      run_once: true
+
+  tasks:
+    - name: Packages (acl lets Ansible act as the advisor user)
+      ansible.builtin.apt:
+        name: [git, acl, ca-certificates]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Service user (no login, no password)
+      ansible.builtin.user:
+        name: advisor
+        system: true
+        home: "{{ advisor_home }}"
+        create_home: true
+        shell: /usr/sbin/nologin
+
+    - name: uv folder for this version
+      ansible.builtin.file:
+        path: /opt/uv-{{ advisor_uv_version }}
+        state: directory
+        mode: "0755"
+
+    - name: Install uv {{ advisor_uv_version }} (runs Python and the app's packages)
+      ansible.builtin.unarchive:
+        src: https://github.com/astral-sh/uv/releases/download/{{ advisor_uv_version }}/uv-x86_64-unknown-linux-gnu.tar.gz
+        dest: /opt/uv-{{ advisor_uv_version }}
+        remote_src: true
+        extra_opts: [--strip-components=1]
+        creates: /opt/uv-{{ advisor_uv_version }}/uv
+
+    - name: Point /usr/local/bin/uv at that version
+      ansible.builtin.file:
+        src: /opt/uv-{{ advisor_uv_version }}/uv
+        dest: /usr/local/bin/uv
+        state: link
+        force: true
+
+    - name: Get the app at {{ advisor_version }}
+      ansible.builtin.git:
+        repo: "{{ advisor_repo_url }}"
+        dest: "{{ advisor_app }}"
+        version: "{{ advisor_version }}"
+      become_user: advisor
+      environment:
+        # The token goes in a header for this run only, so it is never written into .git/config.
+        GIT_CONFIG_COUNT: "1"
+        GIT_CONFIG_KEY_0: http.extraHeader
+        GIT_CONFIG_VALUE_0: "Authorization: token {{ advisor_gitea_token }}"
+      no_log: true            # the environment above holds the token
+      register: app_checkout
+
+    - name: App version
+      ansible.builtin.debug:
+        msg: "{{ app_checkout.before | default('none', true) }} -> {{ app_checkout.after | default('?') }}"
+
+    - name: Settings folder
+      ansible.builtin.file:
+        path: /etc/financial-advisor-ai
+        state: directory
+        owner: root
+        group: advisor
+        mode: "0750"
+
+    - name: Settings file (database password, SEC contact ...)
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor.env.j2"
+        dest: /etc/financial-advisor-ai/advisor.env
+        owner: root
+        group: advisor
+        mode: "0640"
+      no_log: true            # the diff would print the password in the Actions log
+
+    - name: The advisor command
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor.sh.j2"
+        dest: /usr/local/bin/advisor
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install the app's packages exactly as locked in uv.lock
+      ansible.builtin.command:
+        cmd: /usr/local/bin/uv sync --frozen --no-dev
+        chdir: "{{ advisor_app }}"
+      become_user: advisor
+      environment:
+        UV_CACHE_DIR: "{{ advisor_home }}/.cache/uv"
+        UV_PYTHON_INSTALL_DIR: "{{ advisor_home }}/.python"
+      register: uv_sync
+      changed_when: "'Installed' in uv_sync.stderr or 'Uninstalled' in uv_sync.stderr"
+      when: not ansible_check_mode
+
+    - name: Database tables up to date
+      ansible.builtin.command: /usr/local/bin/advisor migrate
+      register: migrate
+      changed_when: "'applied:' in migrate.stdout"
+      when: not ansible_check_mode
+
+    - name: Watchlist loaded (config/watchlist.yaml)
+      ansible.builtin.command: /usr/local/bin/advisor seed
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Collector service (one template for all collectors)
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor-collect@.service.j2"
+        dest: /etc/systemd/system/advisor-collect@.service
+        mode: "0644"
+
+    - name: One timer per collector
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor-collect.timer.j2"
+        dest: /etc/systemd/system/advisor-collect@{{ item.key }}.timer
+        mode: "0644"
+      loop: "{{ advisor_collectors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}: {{ item.value }}"
+
+    # In check mode the unit files above aren't really written, so systemd couldn't find the timers.
+    - name: Turn on the timers
+      ansible.builtin.systemd_service:
+        name: advisor-collect@{{ item.key }}.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+      loop: "{{ advisor_collectors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      when: not ansible_check_mode
+
+    - name: When they run next
+      ansible.builtin.command: systemctl list-timers 'advisor-collect@*' --no-pager  # noqa: command-instead-of-module
+      register: next_runs
+      changed_when: false
+      check_mode: false
+      failed_when: false
+
+    - name: Schedule
+      ansible.builtin.debug:
+        msg: "{{ next_runs.stdout_lines }}"
+
+    - name: Run every collector once now (in the background)
+      ansible.builtin.command: systemctl start --no-block advisor-collect@{{ item.key }}.service  # noqa: command-instead-of-module
+      loop: "{{ advisor_collectors | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      changed_when: true
+      when:
+        - advisor_run_now | default(false) | bool
+        - not ansible_check_mode
+
+    - name: How to follow the collectors
+      ansible.builtin.debug:
+        msg:
+          - "Logs:        ssh alex@{{ ansible_host }}, then: journalctl -u 'advisor-collect@*' --since today"
+          - "One by hand: sudo systemctl start advisor-collect@rss.service   (or: sudo advisor collect rss)"
+          - "Each run ends with RESULT: OK or RESULT: FAILED, and is logged in the collector_runs table."

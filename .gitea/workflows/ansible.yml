@@ -37,6 +37,7 @@ on:
           - "rsync-data - nightly copies of critical data to the USB disk + Pi (install or update)"
           - "health-check - 5-minute health checks (e.g. Plex GPU) reported to Uptime Kuma (install or update)"
           - "kiwix-update - monthly offline Wikipedia/ZIM update on survival (install or update)"
+          - "financial-advisor - Financial Advisor AI app + daily collectors on VM 106 (install or update)"
           - "portainer-discover - report only, changes nothing"
           - "timezone - same timezone on every machine (new machine only)"
           - "users - admin + break-glass accounts (new machine only)"

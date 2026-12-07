@@ -1,0 +1,13 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Runs a Financial Advisor AI command as the advisor user with its settings, e.g.
+#   sudo advisor collect rss        sudo advisor migrate
+set -eu
+if [ "$(id -un)" != advisor ]; then
+  exec sudo -u advisor -- "$0" "$@"
+fi
+set -a
+. /etc/financial-advisor-ai/advisor.env
+set +a
+cd {{ advisor_app }}
+exec /usr/local/bin/uv run --frozen --no-sync python -m advisor "$@"

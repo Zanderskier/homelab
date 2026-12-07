@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Schedule for the Financial Advisor AI collector: {{ item.key }}
+
+[Timer]
+# advisor_collectors in host_vars/financial-advisor-ai.yml: a systemd calendar expression.
+OnCalendar={{ item.value }}
+# If the VM was off at that time, run once when it's back.
+Persistent=true
+# Spread the start a little so collectors scheduled together don't all hit at once.
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target
