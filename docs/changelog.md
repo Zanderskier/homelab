@@ -3,6 +3,14 @@
 Notable changes to the lab, newest first: what changed, how, and what it fixed. Details live in
 the linked pages; small updates (Renovate bumps) are in the Git history.
 
+## 2026-12-06: Docker hosts mask nftables.service
+
+- **qBittorrent was down for a day after the weekly patch run.** apt upgraded `nftables` on arr-stack,
+  the package restarted `nftables.service`, and its stock config (`flush ruleset`) wiped Docker's
+  iptables-nft chains. The VPN lost its NAT, and Docker couldn't start the container again.
+  Fixed with `systemctl restart docker`. `docker.yml` now masks the service on every Docker host
+  whose `/etc/nftables.conf` is the stock, empty one.
+
 ## 2026-12-01: PBS split finished, test D done
 
 - **First night on the per-host PBS tokens:** every guest and both hosts backed up. The old all-powerful

@@ -36,6 +36,7 @@ reconnects the VPN, which means a new exit IP (maybe on another ASN) and uses up
 | `ASN mismatch` | Keep the cookie. In the tracker's Security settings → Manage Session, use "Add additional ASN via IP address" with the IP from the log, then `docker restart seedbox-ip-sync`. |
 | `curl failed` / `Network unreachable` | Usually fixes itself (the sidecar restarts). If not, `docker restart seedbox-ip-sync`; if that says "no such container", redeploy the stack once. |
 | `IP mismatch`, `Incorrect session type`, `Invalid Cookie`, `Invalid session - Other` | The session is bad: make a new cookie (below). |
+| `curl failed` and `pia-qbittorrent` is `Exited` and won't start (`No chain/target/match by that name`) | Docker's firewall chains were wiped (see the 2026-12-06 changelog). `systemctl restart docker` on arr-stack, then run `docker.yml` so it can't recur. |
 | `No Session Cookie` | `SEEDBOX_SESSION_COOKIE` is empty or wrong. Fix it, delete `session.cookies`, redeploy once. |
 
 New cookie: delete the old session on the tracker and create one that is ASN-locked, uses the VPN
