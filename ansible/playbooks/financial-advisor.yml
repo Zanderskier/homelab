@@ -32,6 +32,31 @@
       run_once: true
 
   tasks:
+    # A dry run on a fresh VM can't show the steps that need the user and folders the run before
+    # would create, so it skips them and says so.
+    - name: Is the advisor user there yet?
+      ansible.builtin.getent:
+        database: passwd
+        key: advisor
+        fail_key: false
+      check_mode: false
+
+    - name: Is uv {{ advisor_uv_version }} installed yet?
+      ansible.builtin.stat:
+        path: /opt/uv-{{ advisor_uv_version }}/uv
+      register: uv_installed
+
+    - name: Note what this dry run can't show
+      ansible.builtin.set_fact:
+        dry_fresh: "{{ ansible_check_mode and (ansible_facts.getent_passwd | default({})).get('advisor') is none }}"
+
+    - name: Dry run on a fresh install
+      ansible.builtin.debug:
+        msg: >-
+          The advisor user doesn't exist yet, so this dry run skips the uv download, the app
+          checkout and the settings file. The real run does them.
+      when: dry_fresh | bool
+
     - name: Packages (acl lets Ansible act as the advisor user)
       ansible.builtin.apt:
         name: [git, acl, ca-certificates]
@@ -60,6 +85,7 @@
         remote_src: true
         extra_opts: [--strip-components=1]
         creates: /opt/uv-{{ advisor_uv_version }}/uv
+      when: not (ansible_check_mode and not uv_installed.stat.exists)
 
     - name: Point /usr/local/bin/uv at that version
       ansible.builtin.file:
@@ -81,10 +107,12 @@
         GIT_CONFIG_VALUE_0: "Authorization: token {{ advisor_gitea_token }}"
       no_log: true            # the environment above holds the token
       register: app_checkout
+      when: not dry_fresh | bool
 
     - name: App version
       ansible.builtin.debug:
         msg: "{{ app_checkout.before | default('none', true) }} -> {{ app_checkout.after | default('?') }}"
+      when: not dry_fresh | bool
 
     - name: Settings folder
       ansible.builtin.file:
@@ -93,6 +121,7 @@
         owner: root
         group: advisor
         mode: "0750"
+      when: not dry_fresh | bool
 
     - name: Settings file (database password, SEC contact ...)
       ansible.builtin.template:
@@ -102,6 +131,7 @@
         group: advisor
         mode: "0640"
       no_log: true            # the diff would print the password in the Actions log
+      when: not dry_fresh | bool
 
     - name: The advisor command
       ansible.builtin.template:
