@@ -11,15 +11,15 @@ that are actually restored.
 
 ## Highlights
 
-- **GitOps deployments.** Portainer redeploys Docker stacks from `main`. Ansible deploys the one
-  VM-based app (Immich), runs Portainer itself (one server, six agents, one pinned version) and
-  manages the OS on every host.
+- **GitOps deployments.** Portainer redeploys Docker stacks from `main`. Ansible deploys the
+  VM-based apps (Immich, the AI research agent), runs Portainer itself (one server, seven agents,
+  one pinned version) and manages the OS on every host.
 - **Automated, reviewable updates.** Every image is pinned, and Renovate turns each upstream
   release into a pull request.
   - Low-risk apps **auto-merge** once CI passes and the release is 3 days old.
   - Stateful apps wait for review. Immich upgrades take a **database dump**, deploy, and then
     **verify the running version** through the app's API.
-- **Fleet patching with Ansible.** 16 hosts (Proxmox VE/PBS, LXCs, a VM, Raspberry Pis) are
+- **Fleet patching with Ansible.** 17 hosts (Proxmox VE/PBS, LXCs, two VMs, Raspberry Pis) are
   patched weekly, after the nightly backups. Hosts go one at a time, and the run stops at the first
   failure.
 - **Backups with retention and least privilege.**
@@ -35,6 +35,17 @@ that are actually restored.
   for the media drive, root-only credentials, one bind-mount folder per container. A missing drive
   can't be mistaken for an empty one: `nofail` mounts, immutable mount points, and backup jobs that
   refuse to run on an unmounted folder. Tested with real reboots.
+- **AI market-research agent.** A dedicated VM runs a personal research pipeline:
+  - Ten scheduled collectors gather news, SEC filings (insider trades, earnings releases, annual
+    reports, financials), congressional trade disclosures, new federal rules and laws, world-news
+    trends, prices and economic data into PostgreSQL.
+  - Each night Claude (Anthropic API) reads everything new in low-cost batches and writes notes,
+    digests and company profiles. On Sundays it writes a plain-English report; code checks every
+    recommendation against hard rules, and a second model fact-checks the report against its
+    source data before a human sees it.
+  - A 15-minute sentinel watches for market-moving world events and pushes an urgent alert.
+  - Every API call's cost is logged against a monthly cap; the database is dumped nightly and the
+    restore was tested. The app has its own repo; this repo installs and schedules it.
 - **Offline knowledge library.** A "survival" LXC serves Wikipedia (full, with images), medical,
   repair and preparedness references with Kiwix. A monthly job downloads new versions, checks
   their checksum and size, and never deletes an old copy, so nothing removed upstream is lost here.
@@ -123,13 +134,14 @@ More detail: **[docs/architecture.md](docs/architecture.md)** (design and decisi
 | Configuration management | Ansible (ansible-core 2.22, ansible-lint), uv |
 | Networking | Cloudflare Tunnel, OpenVPN, Pi-hole + Unbound (recursive DNS), DHCP reservations |
 | Identity and secrets | Authentik (OIDC SSO), Vaultwarden (incl. SSH agent), OpenSSH hardening |
+| AI and data | Anthropic Claude API (Haiku, Sonnet, Opus; Message Batches, structured outputs), PostgreSQL 18 + pgvector, Python + uv |
 | Out-of-band | JetKVM on both Proxmox hosts |
 
 ## Hardware
 
 | Host | Hardware | Role |
 |---|---|---|
-| **skynet** | Dell Precision 5810, 14C/28T, 64 GB ECC, Quadro P2200, 16 TB HDD, 3× 2 TB NVMe | Proxmox VE: media, Gitea, Authentik, CI runners, Ansible |
+| **skynet** | Dell Precision 5810, 14C/28T, 64 GB ECC, Quadro P2200, 16 TB HDD, 3× 2 TB NVMe | Proxmox VE: media, Gitea, Authentik, CI runners, Ansible, the AI research VM |
 | **little-skynet** | Dell OptiPlex 7050, 16 GB, 4 TB HDD, 2 TB NVMe | Proxmox VE: Portainer, household apps, Immich VM, cloudflared |
 | **pbs** | Toshiba Qosmio (2013), 12 GB, 4 TB USB HDD | Proxmox Backup Server |
 | **pi2 / pi4** | Raspberry Pi 2 / Raspberry Pi 4 + 2 TB SSD | DNS (Pi-hole + Unbound) / critical-data backups |
@@ -144,8 +156,8 @@ stacks/little-skynet/immich/       deployed by Ansible, not Portainer
 ansible/                           inventory, playbooks, bootstrap scripts (see ansible/README.md)
   playbooks/  ping · patch-guests · patch-hosts · users · harden-ssh · timezone · docker ·
               immich · portainer · portainer-discover · docker-cleanup · host-backup ·
-              rsync-data · health-check · kiwix-update · runner-prune
-  templates/  scripts and systemd units the playbooks install (host-backup, rsync-data, health-check, kiwix-update, runner-prune)
+              rsync-data · health-check · kiwix-update · runner-prune · financial-advisor
+  templates/  scripts and systemd units the playbooks install (host-backup, rsync-data, health-check, kiwix-update, runner-prune, financial-advisor)
 .gitea/workflows/
   lint.yml        compose validation, pin check, secret scan, ansible syntax + lint
   renovate.yml    Renovate every 4 hours
@@ -183,6 +195,7 @@ LAN `192.168.50.0/24`. Every address is a DHCP reservation.
 | Proxmox host: skynet | Skynet | 192.168.50.8 |
 | JetKVM #2 | Jet-KVM2 | 192.168.50.18 |
 | cloudflared | CloudFlare | 192.168.50.27 |
+| AI research agent (VM) | fred | 192.168.50.57 |
 | Critical-data backup (Pi 4) | Skynet-Data-recover | 192.168.50.75 |
 | Proxmox Backup Server | PBS | 192.168.50.76 |
 | Portainer + little-skynet stacks | Portainer-Lsky | 192.168.50.81 |
@@ -228,6 +241,7 @@ What each label means:
 | Requestrr | Arr-Stack | http://192.168.50.199:4545 | Admin |
 | File Browser | File-Browser | http://192.168.50.246:8080 | Admin |
 | Homepage, Tautulli | Portainer-Lsky | http://192.168.50.81:4000 / 8181 | LAN/VPN |
+| AI research agent | fred | no web UI yet (SSH menu); its database listens on 127.0.0.1 only | LAN/VPN (SSH) |
 | Pi-hole | DNS-Skynet | http://192.168.50.2/admin | LAN/VPN |
 | Proxmox VE | Skynet / Little-Skynet | https://192.168.50.8:8006 / .220:8006 | LAN/VPN |
 | Proxmox Backup Server | PBS | https://192.168.50.76:8007 | LAN/VPN |
@@ -264,6 +278,7 @@ Done:
 - [x] Disaster-recovery test D: host rebuild on paper
 - [x] PBS backs up its own config
 - [x] The Pi's backup share is writable only by rsync-data's own login
+- [x] AI market-research agent on its own VM: 10 scheduled collectors, nightly Claude summaries (batched, cost-capped), a weekly rule-checked and fact-checked report, breaking-news alerts, nightly database dump with a tested restore
 
 Next:
 
@@ -281,6 +296,7 @@ Learning projects:
 - [ ] Dedicated monitoring node on separate hardware (out-of-band monitoring): uptime, health checks, Prometheus and alerting that still work when a whole host is down
 - [ ] Terraform for the guest definitions (LXC/VM sizes, mounts, networks as code)
 - [ ] A job for little-skynet's spare GPU (Quadro P620), e.g. Immich's machine learning
+- [ ] AI research agent: a dashboard behind Authentik and a read-only broker sync
 
 Later:
 
