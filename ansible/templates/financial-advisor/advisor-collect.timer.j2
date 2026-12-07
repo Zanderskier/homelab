@@ -1,9 +1,9 @@
 # {{ ansible_managed }}
 [Unit]
-Description=Schedule for the Financial Advisor AI collector: {{ item.key }}
+Description=Schedule for Financial Advisor AI: {{ item.key }}
 
 [Timer]
-# advisor_collectors in host_vars/financial-advisor-ai.yml: a systemd calendar expression.
+# advisor_collectors / advisor_jobs in host_vars/financial-advisor-ai.yml: a systemd calendar expression.
 OnCalendar={{ item.value }}
 # If the VM was off at that time, run once when it's back.
 Persistent=true

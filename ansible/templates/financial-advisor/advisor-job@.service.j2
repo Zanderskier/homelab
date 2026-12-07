@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+# One run of a longer Financial Advisor AI job, e.g. advisor-job@memory.service runs "advisor memory"
+# (Claude reads the day's items in Message Batches, which can take a while to come back).
+[Unit]
+Description=Financial Advisor AI job: %i
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=advisor
+Group=advisor
+ExecStart=/usr/local/bin/advisor %i
+# Report the result to the job's Uptime Kuma push monitor (if it has one).
+ExecStopPost=/usr/local/bin/advisor-push %i
+# Each batch waits up to 2 h; a batch still running then is collected by the next run.
+TimeoutStartSec=6h
+Nice=10
+ProtectSystem=strict
+ReadWritePaths={{ advisor_home }}
+PrivateTmp=true
+NoNewPrivileges=true

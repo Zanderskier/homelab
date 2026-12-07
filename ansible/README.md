@@ -562,6 +562,7 @@ VM 106 (`financial-advisor-ai`, .57) runs the market-research agent from the app
 /etc/financial-advisor-ai/advisor.env      database password, SEC contact (0640, root:advisor)
 /usr/local/bin/advisor                     any app command as the advisor user: sudo advisor collect rss
 advisor-collect@<name>.service + .timer    one per collector; schedules in advisor_collectors
+advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory: Claude reads the day, 21:45)
 ```
 
 Settings: `inventory/host_vars/financial-advisor-ai.yml`. Secrets in `/ansible_config/secrets.yml`:
@@ -570,6 +571,7 @@ Settings: `inventory/host_vars/financial-advisor-ai.yml`. Secrets in `/ansible_c
 advisor_gitea_token: '...'      # Gitea > Settings > Applications: read-only repository access
 advisor_db_password: '...'      # the stack's POSTGRES_PASSWORD (Vaultwarden), letters and digits only
 advisor_congress_api_key: '...' # api.data.gov (free), for the congress_gov collector
+advisor_anthropic_api_key: '...'  # console.anthropic.com (spend limit set there), for the memory job
 advisor_push_urls:              # Uptime Kuma push monitors, one per collector (optional)
   rss: https://<kuma>/api/push/<token>
   prices: ...
@@ -577,7 +579,7 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
 
 - **Alerts:** after every run, `advisor-push` reports to that collector's Kuma push monitor: `up`, or
   `down` with the journal command to read. Heartbeats to set in Kuma: rss 4 h, sec 13 h,
-  congress, congress_gov and gdelt 25 h, prices, policy and macro 73 h (weekdays only). A missed run alerts when
+  congress, congress_gov, gdelt and memory 25 h, prices, policy and macro 73 h (weekdays only). A missed run alerts when
   the heartbeat runs out. Push URLs are checked like the other playbooks' (end at the token, never
   shared).
 
@@ -585,6 +587,10 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
   `uv.lock`, and applies new database migrations). Dry run first.
 - **Logs:** `journalctl -u 'advisor-collect@*' --since today`. Every run also leaves a row in the
   `collector_runs` table and ends with `RESULT: OK` or `RESULT: FAILED`.
+- **Claude spend:** the memory job stops (and reports `down`) before the month's spend passes
+  `advisor_memory_budget_usd` (host_vars, default 1.50 of the $3 cap). Every request's cost is in
+  the `api_usage` table. First run on a new install: `sudo advisor memory --days 400` notes the
+  whole history once (under $1).
 - **Run collectors now:** the playbook with `advisor_run_now=true`, or one by hand on the VM:
   `sudo systemctl start advisor-collect@rss.service`.
 - **History backfills** (first install only, takes ~10 minutes each): `sudo advisor collect prices --backfill`,

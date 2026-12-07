@@ -5,6 +5,7 @@
 #   /usr/local/bin/advisor                  runs any app command as the right user with that env:
 #                                           sudo advisor collect rss | sudo advisor migrate
 #   advisor-collect@<name>.service + .timer one per collector, schedules in host_vars
+#   advisor-job@<name>.service + .timer     longer jobs (memory: Claude reads the day's items)
 # The database itself is the Portainer stack stacks/skynet/financial-advisor-ai.
 # Settings: inventory/host_vars/financial-advisor-ai.yml. Secrets (secrets.yml on the Ansible LXC):
 # advisor_gitea_token (read-only token for the app repo), advisor_db_password, and optionally
@@ -20,6 +21,10 @@
   vars:
     advisor_home: /opt/financial-advisor-ai
     advisor_app: /opt/financial-advisor-ai/app
+    # Every timer: collectors (advisor-collect@) and longer jobs (advisor-job@), with their schedule.
+    advisor_timers: >-
+      {{ (advisor_collectors | dict2items | map('combine', {'kind': 'collect'}) | list)
+         + (advisor_jobs | default({}) | dict2items | map('combine', {'kind': 'job'}) | list) }}
   pre_tasks:
     - name: Check secrets.yml provided everything
       ansible.builtin.assert:
@@ -174,35 +179,36 @@
       changed_when: false
       when: not ansible_check_mode
 
-    - name: Collector service (one template for all collectors)
+    - name: Collector and job services (one template each)
       ansible.builtin.template:
-        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor-collect@.service.j2"
-        dest: /etc/systemd/system/advisor-collect@.service
+        src: "{{ playbook_dir }}/../templates/financial-advisor/{{ item }}.j2"
+        dest: /etc/systemd/system/{{ item }}
         mode: "0644"
+      loop: [advisor-collect@.service, advisor-job@.service]
 
     - name: One timer per collector
       ansible.builtin.template:
         src: "{{ playbook_dir }}/../templates/financial-advisor/advisor-collect.timer.j2"
-        dest: /etc/systemd/system/advisor-collect@{{ item.key }}.timer
+        dest: /etc/systemd/system/advisor-{{ item.kind }}@{{ item.key }}.timer
         mode: "0644"
-      loop: "{{ advisor_collectors | dict2items }}"
+      loop: "{{ advisor_timers }}"
       loop_control:
         label: "{{ item.key }}: {{ item.value }}"
 
     # In check mode the unit files above aren't really written, so systemd couldn't find the timers.
     - name: Turn on the timers
       ansible.builtin.systemd_service:
-        name: advisor-collect@{{ item.key }}.timer
+        name: advisor-{{ item.kind }}@{{ item.key }}.timer
         enabled: true
         state: started
         daemon_reload: true
-      loop: "{{ advisor_collectors | dict2items }}"
+      loop: "{{ advisor_timers }}"
       loop_control:
         label: "{{ item.key }}"
       when: not ansible_check_mode
 
     - name: When they run next
-      ansible.builtin.command: systemctl list-timers 'advisor-collect@*' --no-pager  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl list-timers 'advisor-*' --no-pager  # noqa: command-instead-of-module
       register: next_runs
       changed_when: false
       check_mode: false
@@ -225,6 +231,6 @@
     - name: How to follow the collectors
       ansible.builtin.debug:
         msg:
-          - "Logs:        ssh alex@{{ ansible_host }}, then: journalctl -u 'advisor-collect@*' --since today"
+          - "Logs:        ssh alex@{{ ansible_host }}, then: journalctl -u 'advisor-*' --since today"
           - "One by hand: sudo systemctl start advisor-collect@rss.service   (or: sudo advisor collect rss)"
           - "Each run ends with RESULT: OK or RESULT: FAILED, and is logged in the collector_runs table."

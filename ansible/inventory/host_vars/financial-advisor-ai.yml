@@ -25,3 +25,7 @@ advisor_collectors:
   congress_gov: "*-*-* 06:15"   # new laws and committee hearings (Congress.gov)
   gdelt: "*-*-* 03:20"          # world-news theme volume (GDELT; slow on purpose, ~5 min)
   macro: "Mon..Fri 16:00"       # interest rates, inflation, oil, VIX (FRED)
+
+# Longer jobs (advisor-job@<name>): Claude reads the day's items after the evening collectors.
+advisor_jobs:
+  memory: "*-*-* 21:45"         # notes, daily digests (+ weekly on Sundays, monthly at month end)
