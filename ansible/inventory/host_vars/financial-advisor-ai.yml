@@ -15,6 +15,11 @@ advisor_uv_version: 0.13.13
 # The SEC requires every program to identify itself with a contact address.
 advisor_sec_user_agent: financial-advisor-ai sec@failsafe.work
 
+# Claude spend caps (USD a month). Raised 2026-12-07 from 3 / 1.50 when the watchlist grew to 46 names.
+# Also set the Anthropic console's own monthly limit to match (the outer safety net).
+advisor_monthly_budget_usd: 4      # everything: memory + weekly/monthly reports + sentinel briefs
+advisor_memory_budget_usd: 2       # the nightly memory job's share
+
 # When each collector runs (systemd calendar expressions, Pacific time).
 advisor_collectors:
   rss: "*-*-* 00/3:10"          # news every 3 hours (feeds only show the latest items)
@@ -27,6 +32,13 @@ advisor_collectors:
   macro: "Mon..Fri 16:00"       # interest rates, inflation, oil, VIX (FRED)
   earnings: "*-*-* 05:45"       # earnings calendar (Nasdaq; estimates from past 8-Ks)
   fundamentals: "*-*-* 06:45"   # revenue, profit, EPS, cash, debt (SEC XBRL company facts)
+  investors: "*-*-* 05:15"      # superinvestor 13F holdings (filed in bursts ~45 days after each quarter)
+  fed: "*-*-* 07,12,18:05"      # Federal Reserve: FOMC statements/minutes, Beige Book, speeches
+  surprises: "*-*-* 06:50"      # earnings beats/misses vs analysts' forecasts (Nasdaq)
+  calendar: "*-*-* 05:50"       # CPI, jobs, PPI release dates (BLS) and Fed meeting days
+  shorts: "*-*-* 18:20"         # FINRA short volume (posted ~6 pm ET) and twice-monthly short interest
+  tsmc: "*-*-* 06:20"           # TSMC monthly revenue 6-K (around the 10th): early AI chip demand
+  history: "*-*-* 04:40"        # older yearly reports + 10b5-1 flags (usually nothing new)
 
 # Nightly logical dump of the database (advisor-db-backup.timer, root), kept on the VM disk so the
 # 03:30 Proxmox backup of VM 106 always includes a clean dump. Restore: see the script header.
