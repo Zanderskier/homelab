@@ -36,9 +36,9 @@ that are actually restored.
   can't be mistaken for an empty one: `nofail` mounts, immutable mount points, and backup jobs that
   refuse to run on an unmounted folder. Tested with real reboots.
 - **AI market-research agent.** A dedicated VM runs a personal research pipeline:
-  - Fourteen scheduled collectors gather news, SEC filings (insider trades, earnings releases, annual
+  - Seventeen scheduled collectors gather news, SEC filings (insider trades, earnings releases, annual
     reports, financials, fund holdings), congressional trade disclosures, Federal Reserve
-    statements, new federal rules and laws, world-news trends, prices and economic data into
+    statements, short-selling data, new federal rules and laws, world-news trends, prices and economic data into
     PostgreSQL.
   - Each night Claude (Anthropic API) reads everything new in low-cost batches and writes notes,
     digests and company profiles. On Sundays it writes a plain-English report, run like a small
@@ -296,7 +296,7 @@ Done:
 - [x] Disaster-recovery test D: host rebuild on paper
 - [x] PBS backs up its own config
 - [x] The Pi's backup share is writable only by rsync-data's own login
-- [x] AI market-research agent on its own VM: 14 scheduled collectors, market-regime and earnings-surprise views, red-team review, risk panel, scored track record, nightly Claude summaries (batched, cost-capped), a weekly rule-checked and fact-checked report, breaking-news alerts, nightly database dump with a tested restore
+- [x] AI market-research agent on its own VM: 17 scheduled collectors, market-regime and earnings-surprise views, red-team review, risk panel, scored track record, nightly Claude summaries (batched, cost-capped), a weekly rule-checked and fact-checked report, breaking-news alerts, nightly database dump with a tested restore
 - [x] Cisco Modeling Labs VM for CCNA practice: 34 labs imported, booted and graded through its API, each verified by a test harness
 
 Next:
