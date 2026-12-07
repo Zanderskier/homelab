@@ -577,7 +577,7 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
 
 - **Alerts:** after every run, `advisor-push` reports to that collector's Kuma push monitor: `up`, or
   `down` with the journal command to read. Heartbeats to set in Kuma: rss 4 h, sec 13 h,
-  congress and congress_gov 25 h, prices and policy 73 h (weekdays only). A missed run alerts when
+  congress, congress_gov and gdelt 25 h, prices, policy and macro 73 h (weekdays only). A missed run alerts when
   the heartbeat runs out. Push URLs are checked like the other playbooks' (end at the token, never
   shared).
 
