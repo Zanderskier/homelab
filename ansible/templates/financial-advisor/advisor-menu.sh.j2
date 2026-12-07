@@ -32,6 +32,7 @@ while true; do
   6  Record a deposit (e.g. the $50 a month)
   7  Health: collectors, jobs, Claude spend
   8  Latest digest (market or one ticker)
+  9  Correct a recorded trade (the real fill from Schwab)
   q  Quit
 MENU
   ask $'\n Choose: '
@@ -66,6 +67,18 @@ MENU
     8) ask "Which: market, or a ticker like NVDA (Enter = market): "; scope=${REPLY:-market}
        ask "Period: day, week or month (Enter = day): "; period=${REPLY:-day}
        $A digest "$scope" --period "$period" | $PAGER_CMD ;;
+    9) $A ledger trades
+       ask $'
+Trade id to correct (Enter = back): '; id=$REPLY
+       [ -z "$id" ] && continue
+       ask "Shares Schwab shows as filled: "; shares=$REPLY
+       ask "Fill price per share: "; price=$REPLY
+       ask "Fill date (YYYY-MM-DD, Enter = keep): "; day=$REPLY
+       args=(ledger fix "$id")
+       [ -n "$shares" ] && args+=(--shares "$shares")
+       [ -n "$price" ] && args+=(--price "$price")
+       [ -n "$day" ] && args+=(--day "$day")
+       $A "${args[@]}"; pause ;;
     q|Q) exit 0 ;;
   esac
 done
