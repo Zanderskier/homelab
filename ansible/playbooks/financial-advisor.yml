@@ -41,7 +41,7 @@
         fail_key: false
       check_mode: false
 
-    - name: Is uv {{ advisor_uv_version }} installed yet?
+    - name: Is this uv version installed yet? {{ advisor_uv_version }}
       ansible.builtin.stat:
         path: /opt/uv-{{ advisor_uv_version }}/uv
       register: uv_installed
@@ -72,13 +72,13 @@
         create_home: true
         shell: /usr/sbin/nologin
 
-    - name: uv folder for this version
+    - name: Folder for this uv version
       ansible.builtin.file:
         path: /opt/uv-{{ advisor_uv_version }}
         state: directory
         mode: "0755"
 
-    - name: Install uv {{ advisor_uv_version }} (runs Python and the app's packages)
+    - name: Install uv (runs Python and the app's packages) {{ advisor_uv_version }}
       ansible.builtin.unarchive:
         src: https://github.com/astral-sh/uv/releases/download/{{ advisor_uv_version }}/uv-x86_64-unknown-linux-gnu.tar.gz
         dest: /opt/uv-{{ advisor_uv_version }}
@@ -99,6 +99,7 @@
         repo: "{{ advisor_repo_url }}"
         dest: "{{ advisor_app }}"
         version: "{{ advisor_version }}"
+      become: true
       become_user: advisor
       environment:
         # The token goes in a header for this run only, so it is never written into .git/config.
@@ -145,6 +146,7 @@
       ansible.builtin.command:
         cmd: /usr/local/bin/uv sync --frozen --no-dev
         chdir: "{{ advisor_app }}"
+      become: true
       become_user: advisor
       environment:
         UV_CACHE_DIR: "{{ advisor_home }}/.cache/uv"
