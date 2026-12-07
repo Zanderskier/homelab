@@ -562,7 +562,7 @@ VM 106 (`financial-advisor-ai`, .57) runs the market-research agent from the app
 /etc/financial-advisor-ai/advisor.env      database password, SEC contact (0640, root:advisor)
 /usr/local/bin/advisor                     any app command as the advisor user: sudo advisor collect rss
 advisor-collect@<name>.service + .timer    one per collector; schedules in advisor_collectors
-advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory: Claude reads the day, 21:45)
+advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory 21:45 daily, analyze Sun 09:00)
 ```
 
 Settings: `inventory/host_vars/financial-advisor-ai.yml`. Secrets in `/ansible_config/secrets.yml`:
@@ -571,7 +571,10 @@ Settings: `inventory/host_vars/financial-advisor-ai.yml`. Secrets in `/ansible_c
 advisor_gitea_token: '...'      # Gitea > Settings > Applications: read-only repository access
 advisor_db_password: '...'      # the stack's POSTGRES_PASSWORD (Vaultwarden), letters and digits only
 advisor_congress_api_key: '...' # api.data.gov (free), for the congress_gov collector
-advisor_anthropic_api_key: '...'  # console.anthropic.com (spend limit set there), for the memory job
+advisor_anthropic_api_key: '...'  # console.anthropic.com (spend limit set there), for memory + analyst
+advisor_ntfy_url: 'https://...'   # the ntfy server the weekly report is pushed to
+advisor_ntfy_topic: '...'         # a private topic name
+advisor_ntfy_token: '...'         # ntfy access token with write access to that topic
 advisor_push_urls:              # Uptime Kuma push monitors, one per collector (optional)
   rss: https://<kuma>/api/push/<token>
   prices: ...
@@ -579,7 +582,7 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
 
 - **Alerts:** after every run, `advisor-push` reports to that collector's Kuma push monitor: `up`, or
   `down` with the journal command to read. Heartbeats to set in Kuma: rss 4 h, sec 13 h,
-  congress, congress_gov, gdelt and memory 25 h, prices, policy and macro 73 h (weekdays only). A missed run alerts when
+  congress, congress_gov, gdelt and memory 25 h, prices, policy and macro 73 h (weekdays only), analyze 8 days. A missed run alerts when
   the heartbeat runs out. Push URLs are checked like the other playbooks' (end at the token, never
   shared).
 

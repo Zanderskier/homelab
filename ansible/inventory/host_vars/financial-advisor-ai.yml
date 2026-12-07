@@ -29,3 +29,4 @@ advisor_collectors:
 # Longer jobs (advisor-job@<name>): Claude reads the day's items after the evening collectors.
 advisor_jobs:
   memory: "*-*-* 21:45"         # notes, daily digests (+ weekly on Sundays, monthly at month end)
+  analyze: "Sun 09:00"          # the weekly report (Opus on the first Sunday of a month, else Sonnet)
