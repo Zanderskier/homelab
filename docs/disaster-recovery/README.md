@@ -1,20 +1,43 @@
 # Disaster recovery runbook
 
-What to do when something breaks, from the smallest failure to the worst. **Restore first, from
-Proxmox Backup Server. Rebuild from this repo only when there is nothing to restore.**
+What to do when something breaks, from the smallest failure to the worst, **by hand**: every step is
+here, with no tools beyond a shell and a web browser. **Restore first, from Proxmox Backup Server. Rebuild
+from this repo only when there is nothing to restore.**
 
-Status: outline. Sections marked **TODO** still need a tested procedure. Each scenario gets
-"tested on <date>" once it has been done for real.
+| Page | What's in it |
+|---|---|
+| This page | Where to start, the scenarios, what has been tested |
+| [inventory.md](inventory.md) | Every machine, guest, drive, schedule and login: where things are |
+| [procedures.md](procedures.md) | The steps the scenarios use (P1 to P14): restore a guest, get passwords, DNS... |
 
-## Before anything else
+**Keep a copy outside the lab.** This folder is in Gitea, which may be down, and on GitHub
+(https://github.com/Zanderskier/homelab, public). Keep a printed copy of these three pages in the safe
+with the vault export, and reprint it after big changes.
 
-1. **Passwords offline.** Vaultwarden runs in the lab, so it may be down. The Bitwarden apps keep an
-   offline copy (unlock works without the server). If no device has it: the encrypted vault export
-   on the USB sticks in the safe, imported into a fresh Bitwarden client.
-2. **Write down what you see** before changing anything: which host, which guest, the error, the
-   time. Take a photo of the console.
-3. **Don't make it worse.** Never run `fsck`, `mkfs`, `pvecm` or a restore that overwrites onto a
-   disk you're not sure about. Restore to a **new** guest ID first (e.g. 9xx), check it, then swap.
+## Start here
+
+1. **Breathe, then write down what you see:** which machine, which app, the error, the time. A photo of
+   the screen is enough.
+2. **Get the passwords** (P1). Vaultwarden runs in the lab, so it may be down; the Bitwarden app on
+   your phone has an offline copy.
+3. **Don't make it worse.** Never run `fsck`, `mkfs`, `wipefs`, `pvecm` or a restore with `--force` on
+   a disk or guest you aren't sure about. Restore to a **new** ID (9xx) first, check it, then swap. Don't
+   reinstall anything until you've read the scenario.
+4. **Find the symptom below,** and follow that scenario from its first step.
+
+| What you see | Most likely | Go to |
+|---|---|---|
+| Everything went down at once, then the power came back | A power cut | Scenario 0 |
+| One app is down, the rest work | The app, its guest, or its drive | Scenario 2 |
+| Several guests on one host fail; `findmnt` shows a drive missing | A data drive | Scenario 1 |
+| A whole Proxmox host is unreachable, even its web UI (:8006) | The host | Check its JetKVM/screen first (P2). Won't boot: scenario 3 |
+| Both hosts are down | Power, network or both hosts | Scenario 0, then 4 |
+| Websites load on the LAN but not from outside | The Cloudflare tunnel | P14 |
+| "Could not resolve", nothing finds any name | Pi-hole (192.168.50.2) | Scenario 7 |
+| Kuma or the phone says a backup job failed, the apps work | The backup path | Scenario 6 if PBS is down, else read the job's log (P11) |
+| The phone is silent but apps don't load | little-skynet (Uptime Kuma runs there) | Scenario 3 for little-skynet |
+| PBS (192.168.50.76:8007) is unreachable | PBS | Scenario 6 |
+| The house is lost | | Scenario 5 |
 
 ## Recovery order (tiers)
 
@@ -23,19 +46,22 @@ Status: outline. Sections marked **TODO** still need a tested procedure. Each sc
 | 0 | Offline passwords · DNS (Pi-hole, 192.168.50.2) · PBS reachable (192.168.50.76:8007) | Nothing else can be restored without them |
 | 1 | Vaultwarden (little-skynet CT 101) · Immich (little-skynet VM 103) · File Browser (little-skynet CT 100) | Needed the same day. All on little-skynet, so **little-skynet is the critical host** |
 | 2 | Gitea (CT 107) · Ansible (CT 110) · cloudflared (little-skynet CT 102) · Portainer (little-skynet CT 101) | Brings back GitOps, remote access and automation |
-| 3 | Everything else (Plex, *arr, Authentik, Kiwix, runners) | Can wait days |
+| 3 | Everything else (Plex, *arr, Authentik, Kiwix, runners, the AI agent VM 106, Cisco Modeling Labs) | Can wait days |
 
 ## Where things are backed up
 
 | What | Where | How to get it back |
 |---|---|---|
-| Every running guest's disk (checked 2026-11-30) | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
+| Every running guest's disk (checked 2026-11-30; VM 106 and the CML VM were added later: **CHECK** they're in the job) | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
 | Bind-mounted data (`/mnt/nvme1`, `/mnt/nvme0`, `/mnt/second-drive`) | PBS namespace `hosts`, `host/<host>`, nightly | `proxmox-backup-client restore`, see [ansible/README.md](../../ansible/README.md#host-folder-backups-host-backup) |
 | Host config (`/etc`, `/etc/pve`, `/root`, crontabs) | Same snapshot: `etc`, `pve`, `root`, `crontabs` archives | Same. Single files: PBS UI → snapshot → archive → Download |
 | Vaultwarden, documents, photos (little-skynet) | `/mnt/temp-mnt` (USB, ext4) and the Pi 4 (CIFS), 01:00 nightly | Copy back with rsync. **Use the USB copy first**: the Pi copy loses Linux owners |
 | Gitea DB | `/mnt/nvme1/db-dumps/` (in the `nvme1` archive) | `gunzip -c ... \| psql -U gitea` into a fresh `gitea-db` |
 | Immich DB | Immich's nightly dumps in `immich/library/backups` (in little-skynet's `immich` archive) | Immich's restore procedure |
 | This repo | Gitea, mirrored to GitHub | Clone from GitHub if Gitea is gone |
+| PBS's own config (`/etc/proxmox-backup`) | PBS namespace `hosts`, `host/proxmox-backup`, nightly | Scenario 6 |
+| The AI agent's database (VM 106) | Its own nightly dump in `/srv/financial-advisor-ai/backups`, carried by VM 106's PBS backup | [ansible/README.md](../../ansible/README.md#financial-advisor-ai-financial-advisor) |
+| Pi-hole's settings, the router's settings, the Pis' SD cards | **Not backed up** (see the gaps at the end) | Rebuild by hand |
 | `/mnt/media` (movies, TV) | **Not backed up** (accepted risk) | Re-download |
 
 ## Restoring files from host-backup
@@ -83,6 +109,11 @@ Row contents weren't compared, and Gitea wasn't started on it.
 
 **Not covered yet:** starting Gitea on restored files plus a restored database, and a host that doesn't
 have `/etc/host-backup.env` yet (scenario 3).
+
+## Scenario 0: after a power cut
+
+Use **P10** in [procedures.md](procedures.md#p10-after-a-power-cut). Most problems after a power cut are
+a drive that didn't mount (scenario 1) or a guest that didn't start (scenario 2).
 
 ## Scenario 1: one data drive fails
 
@@ -332,6 +363,28 @@ from**. Vaultwarden, photos and documents still have the USB and Pi copies. **No
 name and namespaces, and run every backup **the same day**. Until that finishes, don't patch or change
 anything on the hosts.
 
+## Scenario 7: Pi-hole (DNS) is down
+
+Signs: "could not resolve" everywhere; the apps work by IP address. DNS is tier 0: almost nothing can be
+updated or restored while it's down.
+
+1. Point the hosts and the router at a public DNS server for now: **P9** steps 1 and 2.
+2. Check the Pi itself: power, screen (P2). A dead SD card is the most likely cause.
+3. Rebuild it (P9 step 3), then set everything back (P9 step 4).
+
+## Scenario 8: the backup Pi (Pi 4) is lost
+
+Nothing stops working: it holds the **second** nightly copy. rsync-data reports `FAILED` (the Pi is
+missing) and the USB copy on little-skynet carries on.
+
+1. Rebuild the Pi: Raspberry Pi OS, same hostname (`Skynet-Data-Recover`) and IP 192.168.50.75.
+2. Mount the SSD at `/mnt/data` with `nofail,x-systemd.device-timeout=30s`. If the SSD survived,
+   its data is still there.
+3. Samba share `[data-backup]` as in [hardening.md](../hardening.md#the-pis-copy-one-writer):
+   `read only = yes`, `write list = backup-writer`, users `backup-writer` and `alex` in group `smbshare`.
+4. Run `rsync-data` once on little-skynet (`systemctl start rsync-data.service`) and check it ends
+   `RESULT: OK`.
+
 ## How you'd find out
 
 Most failures announce themselves on the phone (ntfy): a failed or missing backup run, a failed
@@ -341,5 +394,28 @@ unreachable apps means start with little-skynet.
 
 ## After any recovery
 
-- Run host-backup and a PBS backup of the restored guests, then check they succeeded.
+- Run host-backup and a PBS backup of the restored guests, then check they succeeded (P11).
+- Change any password that was typed somewhere it shouldn't have been, and update Vaultwarden.
 - Note what went wrong and what was missing in this page, with the date.
+
+## Keep this runbook working
+
+| When | What |
+|---|---|
+| Every week | P11: every guest has last night's backup, Kuma is green |
+| Every 3 months | Restore one guest to a 9xx ID and start it isolated (scenario 2); restore one file with P5; check the Vaultwarden list in [inventory.md](inventory.md#must-be-in-vaultwarden-and-in-the-safes-export) |
+| After adding a guest | Add it to its host's backup job, the inventory, and the tiers above |
+| After changing `secrets.yml` | Refresh its copy in Vaultwarden, then the safe's export |
+| Every 6 months, or after big changes | Reprint these pages for the safe; refresh the vault export |
+
+## Known gaps
+
+- [ ] **No off-site copy** (scenario 5), **no UPS**.
+- [ ] **Not backed up at all:** Pi-hole's settings (Teleporter export), the router's settings (ASUS →
+  Administration → Restore/Save/Upload Setting), the Pis' SD cards, the JetKVMs' settings. Save the first
+  two into Vaultwarden as attachments.
+- [ ] **CHECK:** VM 106 and the Cisco Modeling Labs VM are in skynet's backup job.
+- [ ] **CHECK:** which JetKVM is on which host; label them.
+- [ ] **CHECK:** BIOS "AC Recovery" on both hosts (do they start after a power cut?).
+- [ ] **Never done for real:** a host rebuild (scenario 3), a PBS rebuild (scenario 6), Immich's database
+  restore (P12), Gitea started on restored data (P7).

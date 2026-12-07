@@ -11,6 +11,13 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
   Fixed with `systemctl restart docker`. `docker.yml` now masks the service on every Docker host
   whose `/etc/nftables.conf` is the stock, empty one.
 
+## 2026-12-07: a runbook that works without help
+
+- The [disaster-recovery runbook](disaster-recovery/README.md) now starts with a symptom table, and has
+  an [inventory](disaster-recovery/inventory.md) of every machine, drive, schedule and login, and
+  [procedures](disaster-recovery/procedures.md) for each step, written to be followed by hand. New
+  scenarios: power cut, Pi-hole down, backup Pi lost. Known gaps listed at the end.
+
 ## 2026-12-01: PBS split finished, test D done
 
 - **First night on the per-host PBS tokens:** every guest and both hosts backed up. The old all-powerful
