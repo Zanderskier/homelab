@@ -561,6 +561,7 @@ VM 106 (`financial-advisor-ai`, .57) runs the market-research agent from the app
 /opt/financial-advisor-ai/app              the app at advisor_version (default: main)
 /etc/financial-advisor-ai/advisor.env      database password, SEC contact (0640, root:advisor)
 /usr/local/bin/advisor                     any app command as the advisor user: sudo advisor collect rss
+~alex/advisor                              an easy menu (./advisor): reports, account, trades, health
 advisor-collect@<name>.service + .timer    one per collector; schedules in advisor_collectors
 advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory 21:45 daily, analyze Sun 09:00)
 ```
@@ -572,9 +573,8 @@ advisor_gitea_token: '...'      # Gitea > Settings > Applications: read-only rep
 advisor_db_password: '...'      # the stack's POSTGRES_PASSWORD (Vaultwarden), letters and digits only
 advisor_congress_api_key: '...' # api.data.gov (free), for the congress_gov collector
 advisor_anthropic_api_key: '...'  # console.anthropic.com (spend limit set there), for memory + analyst
-advisor_ntfy_url: 'https://...'   # the ntfy server the weekly report is pushed to
-advisor_ntfy_topic: '...'         # a private topic name
-advisor_ntfy_token: '...'         # ntfy access token with write access to that topic
+advisor_ntfy_topic: '...'         # report push: a NEW long random topic on ntfy.sh (not the alerts one)
+# advisor_ntfy_url defaults to https://ntfy.sh; advisor_ntfy_token only for a server that needs one
 advisor_push_urls:              # Uptime Kuma push monitors, one per collector (optional)
   rss: https://<kuma>/api/push/<token>
   prices: ...

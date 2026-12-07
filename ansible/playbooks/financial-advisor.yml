@@ -3,6 +3,7 @@
 #   /opt/financial-advisor-ai/app           the app (gitea alex/financial-advisor-ai) at advisor_version
 #   /etc/financial-advisor-ai/advisor.env   database password, SEC contact ... (0640, root:advisor)
 #   /usr/local/bin/advisor                  runs any app command as the right user with that env:
+#   ~alex/advisor                           an easy menu: reports, account, trades, health
 #                                           sudo advisor collect rss | sudo advisor migrate
 #   advisor-collect@<name>.service + .timer one per collector, schedules in host_vars
 #   advisor-job@<name>.service + .timer     longer jobs (memory: Claude reads the day's items)
@@ -154,6 +155,14 @@
       loop:
         - {src: advisor.sh.j2, dest: advisor}
         - {src: advisor-push.sh.j2, dest: advisor-push}
+
+    - name: Easy menu in the admin's home folder (./advisor), until the Phase 4 dashboard
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor-menu.sh.j2"
+        dest: /home/{{ advisor_menu_user | default('alex') }}/advisor
+        owner: "{{ advisor_menu_user | default('alex') }}"
+        group: "{{ advisor_menu_user | default('alex') }}"
+        mode: "0755"
 
     - name: Install the app's packages exactly as locked in uv.lock
       ansible.builtin.command:

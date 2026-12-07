@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Financial Advisor AI: an easy menu until the Phase 4 dashboard.
+#   ./advisor            the menu
+#   ./advisor report     straight to the latest report (any advisor command works: status, digest NVDA ...)
+# Every action runs "sudo advisor ..." (asks for your sudo password once in a while).
+set -u
+A="sudo /usr/local/bin/advisor"
+PAGER_CMD="less -R -F -X"
+
+if [ $# -gt 0 ]; then
+  case "$1" in
+    report) shift; $A report show "$@" | $PAGER_CMD ;;
+    *) $A "$@" ;;
+  esac
+  exit
+fi
+
+ask() { read -r -p "$1" REPLY; }
+pause() { read -r -p $'\nPress Enter for the menu ' _; }
+
+while true; do
+  clear
+  cat <<'MENU'
+ Financial Advisor AI
+ ────────────────────────────────────────────
+  1  Read the latest report
+  2  List reports / read an older one
+  3  Account, holdings and trades waiting for you
+  4  I placed a recommended trade
+  5  I skipped a recommended trade
+  6  Record a deposit (e.g. the $50 a month)
+  7  Health: collectors, jobs, Claude spend
+  8  Latest digest (market or one ticker)
+  q  Quit
+MENU
+  ask $'\n Choose: '
+  case "$REPLY" in
+    1) $A report show | $PAGER_CMD ;;
+    2) $A report list; ask $'\nReport id to read (Enter = back): '
+       [ -n "$REPLY" ] && $A report show "$REPLY" | $PAGER_CMD ;;
+    3) $A ledger show; pause ;;
+    4) $A ledger show | sed -n '/waiting/,$p'
+       ask $'\nRecommendation id you placed: '; id=$REPLY
+       [ -z "$id" ] && continue
+       ask "Placed exactly as recommended? [Y/n] "
+       if [[ "$REPLY" =~ ^[Nn] ]]; then
+         ask "Shares you actually bought or sold: "; shares=$REPLY
+         ask "Price per share you got: "; price=$REPLY
+         $A ledger done "$id" --shares "$shares" --price "$price"
+       else
+         ask "Price per share you got (Enter = use the last close): "
+         if [ -n "$REPLY" ]; then $A ledger done "$id" --price "$REPLY"; else $A ledger done "$id"; fi
+       fi
+       pause ;;
+    5) $A ledger show | sed -n '/waiting/,$p'
+       ask $'\nRecommendation id you skipped: '
+       [ -n "$REPLY" ] && $A ledger skip "$REPLY"; pause ;;
+    6) ask "Amount deposited (e.g. 50): "; amt=$REPLY
+       ask "Date it landed (YYYY-MM-DD, Enter = today): "
+       if [ -n "$amt" ]; then
+         if [ -n "$REPLY" ]; then $A ledger deposit "$amt" --day "$REPLY"; else $A ledger deposit "$amt"; fi
+       fi
+       pause ;;
+    7) $A status; pause ;;
+    8) ask "Which: market, or a ticker like NVDA (Enter = market): "; scope=${REPLY:-market}
+       ask "Period: day, week or month (Enter = day): "; period=${REPLY:-day}
+       $A digest "$scope" --period "$period" | $PAGER_CMD ;;
+    q|Q) exit 0 ;;
+  esac
+done
