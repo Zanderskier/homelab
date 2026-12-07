@@ -15,6 +15,11 @@ advisor_uv_version: 0.13.13
 # The SEC requires every program to identify itself with a contact address.
 advisor_sec_user_agent: financial-advisor-ai sec@failsafe.work
 
+# Claude spend caps (USD a month). Raised 2026-12-07 from 3 / 1.50 when the watchlist grew to 46 names.
+# Also set the Anthropic console's own monthly limit to match (the outer safety net).
+advisor_monthly_budget_usd: 4      # everything: memory + weekly/monthly reports + sentinel briefs
+advisor_memory_budget_usd: 2       # the nightly memory job's share
+
 # When each collector runs (systemd calendar expressions, Pacific time).
 advisor_collectors:
   rss: "*-*-* 00/3:10"          # news every 3 hours (feeds only show the latest items)

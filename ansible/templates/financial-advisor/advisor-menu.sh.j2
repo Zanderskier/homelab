@@ -38,6 +38,7 @@ while true; do
  12  Scorecard: every call vs the index fund, slippage
  13  Risk: sector split, beta, size guide
  14  Market regime and momentum ranking
+ 15  Evaluate every name: fundamentals and return vs the index fund
   q  Quit
 MENU
   ask $'\n Choose: '
@@ -89,6 +90,7 @@ Trade id to correct (Enter = back): '; id=$REPLY
     12) $A scorecard | $PAGER_CMD ;;
     13) $A risk | $PAGER_CMD ;;
     14) $A regime | $PAGER_CMD ;;
+    15) $A evaluate | $PAGER_CMD ;;
     q|Q) exit 0 ;;
   esac
 done
