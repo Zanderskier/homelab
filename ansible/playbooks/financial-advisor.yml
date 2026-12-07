@@ -4,6 +4,7 @@
 #   /etc/financial-advisor-ai/advisor.env   database password, SEC contact ... (0640, root:advisor)
 #   /usr/local/bin/advisor                  runs any app command as the right user with that env:
 #   ~alex/advisor                           an easy menu: reports, account, trades, health
+#   advisor-db-backup.timer                 nightly pg_dump (02:40) into /srv/financial-advisor-ai/backups
 #                                           sudo advisor collect rss | sudo advisor migrate
 #   advisor-collect@<name>.service + .timer one per collector, schedules in host_vars
 #   advisor-job@<name>.service + .timer     longer jobs (memory: Claude reads the day's items)
@@ -226,6 +227,29 @@
     - name: Schedule
       ansible.builtin.debug:
         msg: "{{ next_runs.stdout_lines }}"
+
+    - name: Nightly database dump script (root; runs before the 03:30 Proxmox backup)
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor-db-backup.sh.j2"
+        dest: /usr/local/sbin/advisor-db-backup
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Nightly database dump service and timer
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/{{ item }}.j2"
+        dest: /etc/systemd/system/{{ item }}
+        mode: "0644"
+      loop: [advisor-db-backup.service, advisor-db-backup.timer]
+
+    - name: Turn on the nightly database dump
+      ansible.builtin.systemd_service:
+        name: advisor-db-backup.timer
+        enabled: true
+        state: started
+        daemon_reload: true
+      when: not ansible_check_mode
 
     - name: Run every collector once now (in the background)
       ansible.builtin.command: systemctl start --no-block advisor-collect@{{ item.key }}.service  # noqa: command-instead-of-module

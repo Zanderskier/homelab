@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Financial Advisor AI: nightly database dump
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/advisor-db-backup
+# Report to the Uptime Kuma push monitor "db_backup" (if configured in advisor_push_urls).
+ExecStopPost=/usr/local/bin/advisor-push db_backup
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle

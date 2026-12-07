@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Nightly Financial Advisor AI database dump (before the 03:30 Proxmox backup)
+
+[Timer]
+OnCalendar={{ advisor_db_backup_time }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -25,6 +25,14 @@ advisor_collectors:
   congress_gov: "*-*-* 06:15"   # new laws and committee hearings (Congress.gov)
   gdelt: "*-*-* 03:20"          # world-news theme volume (GDELT; slow on purpose, ~5 min)
   macro: "Mon..Fri 16:00"       # interest rates, inflation, oil, VIX (FRED)
+  earnings: "*-*-* 05:45"       # earnings calendar (Nasdaq; estimates from past 8-Ks)
+  fundamentals: "*-*-* 06:45"   # revenue, profit, EPS, cash, debt (SEC XBRL company facts)
+
+# Nightly logical dump of the database (advisor-db-backup.timer, root), kept on the VM disk so the
+# 03:30 Proxmox backup of VM 106 always includes a clean dump. Restore: see the script header.
+advisor_db_backup_time: "*-*-* 02:40"
+advisor_db_backup_dir: /srv/financial-advisor-ai/backups
+advisor_db_backup_keep: 14
 
 # Longer jobs (advisor-job@<name>): Claude reads the day's items after the evening collectors.
 advisor_jobs:

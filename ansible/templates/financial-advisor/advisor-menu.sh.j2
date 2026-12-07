@@ -33,6 +33,8 @@ while true; do
   7  Health: collectors, jobs, Claude spend
   8  Latest digest (market or one ticker)
   9  Correct a recorded trade (the real fill from Schwab)
+ 10  Rule scoreboard and post-mortems of closed positions
+ 11  Upcoming earnings dates
   q  Quit
 MENU
   ask $'\n Choose: '
@@ -79,6 +81,8 @@ Trade id to correct (Enter = back): '; id=$REPLY
        [ -n "$price" ] && args+=(--price "$price")
        [ -n "$day" ] && args+=(--day "$day")
        $A "${args[@]}"; pause ;;
+    10) $A rules | $PAGER_CMD ;;
+    11) $A earnings; pause ;;
     q|Q) exit 0 ;;
   esac
 done

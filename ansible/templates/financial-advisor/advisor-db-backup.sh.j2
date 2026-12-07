@@ -1,0 +1,34 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Nightly logical backup of the Financial Advisor AI database (the year of memory, the ledger).
+# Runs as root before the 03:30 Proxmox backup, so every PBS backup of VM 106 also carries a clean,
+# consistent dump. Keeps {{ advisor_db_backup_keep }} days in {{ advisor_db_backup_dir }}.
+#
+# Restore (on the VM, as root), into the running container:
+#   docker exec -i advisor-db pg_restore -U advisor -d advisor --clean --if-exists < /srv/.../advisor-YYYY-MM-DD.dump
+set -euo pipefail
+
+DIR={{ advisor_db_backup_dir }}
+KEEP={{ advisor_db_backup_keep }}
+OUT="$DIR/advisor-$(date +%F).dump"
+
+mkdir -p "$DIR"
+chmod 700 "$DIR"
+
+# -Fc: compressed custom format, restorable table by table with pg_restore.
+docker exec advisor-db pg_dump -U advisor -d advisor -Fc > "$OUT.tmp"
+
+# Proof the dump is readable: pg_restore must be able to list every object in it.
+objects=$(docker exec -i advisor-db pg_restore -l < "$OUT.tmp" | grep -c ' TABLE DATA ' || true)
+if [ "$objects" -lt 10 ]; then
+    echo "RESULT: FAILED: the dump lists only $objects tables; keeping yesterday's"
+    rm -f "$OUT.tmp"
+    exit 1
+fi
+mv "$OUT.tmp" "$OUT"
+chmod 600 "$OUT"
+
+# Keep the newest $KEEP dumps.
+ls -1t "$DIR"/advisor-*.dump | tail -n +$((KEEP + 1)) | xargs -r rm -f
+
+echo "RESULT: OK. $OUT ($(du -h "$OUT" | cut -f1), $objects tables); $(ls -1 "$DIR"/advisor-*.dump | wc -l) dumps kept"

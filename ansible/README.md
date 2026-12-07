@@ -562,6 +562,7 @@ VM 106 (`financial-advisor-ai`, .57) runs the market-research agent from the app
 /etc/financial-advisor-ai/advisor.env      database password, SEC contact (0640, root:advisor)
 /usr/local/bin/advisor                     any app command as the advisor user: sudo advisor collect rss
 ~alex/advisor                              an easy menu (./advisor): reports, account, trades, health
+advisor-db-backup.timer                    nightly pg_dump 02:40, 14 kept in /srv/financial-advisor-ai/backups
 advisor-collect@<name>.service + .timer    one per collector; schedules in advisor_collectors
 advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory 21:45, analyze Sun 09:00, sentinel every 15 min)
 ```
@@ -582,7 +583,7 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
 
 - **Alerts:** after every run, `advisor-push` reports to that collector's Kuma push monitor: `up`, or
   `down` with the journal command to read. Heartbeats to set in Kuma: rss 4 h, sec 13 h,
-  congress, congress_gov, gdelt and memory 25 h, prices, policy and macro 73 h (weekdays only), analyze 8 days, sentinel 30 min (it runs every 15). A missed run alerts when
+  congress, congress_gov, gdelt, memory, earnings, fundamentals and db_backup 25 h, prices, policy and macro 73 h (weekdays only), analyze 8 days, sentinel 30 min (it runs every 15). A missed run alerts when
   the heartbeat runs out. Push URLs are checked like the other playbooks' (end at the token, never
   shared).
 
@@ -590,6 +591,11 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
   `uv.lock`, and applies new database migrations). Dry run first.
 - **Logs:** `journalctl -u 'advisor-collect@*' --since today`. Every run also leaves a row in the
   `collector_runs` table and ends with `RESULT: OK` or `RESULT: FAILED`.
+- **Database backup:** `advisor-db-backup` (02:40, root) dumps the database with `pg_dump -Fc`,
+  checks the dump lists its tables, keeps 14 in `/srv/financial-advisor-ai/backups` (0700), and
+  reports to the Kuma monitor `db_backup`. The 03:30 PBS backup of VM 106 carries the newest dump.
+  Restore into the running container:
+  `docker exec -i advisor-db pg_restore -U advisor -d advisor --clean --if-exists < /srv/financial-advisor-ai/backups/advisor-YYYY-MM-DD.dump`
 - **Claude spend:** the memory job stops (and reports `down`) before the month's spend passes
   `advisor_memory_budget_usd` (host_vars, default 1.50 of the $3 cap). Every request's cost is in
   the `api_usage` table. First run on a new install: `sudo advisor memory --days 400` notes the
