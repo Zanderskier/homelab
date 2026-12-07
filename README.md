@@ -46,6 +46,19 @@ that are actually restored.
   - A 15-minute sentinel watches for market-moving world events and pushes an urgent alert.
   - Every API call's cost is logged against a monthly cap; the database is dumped nightly and the
     restore was tested. The app has its own repo; this repo installs and schedules it.
+- **Network lab for CCNA study.** A VM runs Cisco Modeling Labs (CML-Free 2.11) with virtual Cisco
+  routers, switches and Linux hosts. My CCNA study app (its own repo) drives it through CML's REST API:
+  - 34 labs: 11 written for the exam topics and 23 rebuilt from a video course's Packet Tracer labs.
+  - Each lab runs as **Guided** (step by step), **Practice**, a timed **Test**, or **Break it**: the
+    solved lab with one hidden fault to troubleshoot.
+  - The app imports the lab, boots it, and grades it by running `show` and `ping` commands on the
+    devices; scores feed a per-lab proficiency level.
+  - A test harness boots every lab and checks that the solution passes, the starting config fails,
+    and every fault is caught.
+  - CML Free runs five routers and switches at a time, so the app runs one lab at a time and removes
+    only the labs it made.
+    The CML login stays on the study PC, out of Git; study progress syncs between computers through
+    this homelab's Gitea.
 - **Offline knowledge library.** A "survival" LXC serves Wikipedia (full, with images), medical,
   repair and preparedness references with Kiwix. A monthly job downloads new versions, checks
   their checksum and size, and never deletes an old copy, so nothing removed upstream is lost here.
@@ -141,7 +154,7 @@ More detail: **[docs/architecture.md](docs/architecture.md)** (design and decisi
 
 | Host | Hardware | Role |
 |---|---|---|
-| **skynet** | Dell Precision 5810, 14C/28T, 64 GB ECC, Quadro P2200, 16 TB HDD, 3× 2 TB NVMe | Proxmox VE: media, Gitea, Authentik, CI runners, Ansible, the AI research VM |
+| **skynet** | Dell Precision 5810, 14C/28T, 64 GB ECC, Quadro P2200, 16 TB HDD, 3× 2 TB NVMe | Proxmox VE: media, Gitea, Authentik, CI runners, Ansible, the AI research VM, the Cisco network-lab VM |
 | **little-skynet** | Dell OptiPlex 7050, 16 GB, 4 TB HDD, 2 TB NVMe | Proxmox VE: Portainer, household apps, Immich VM, cloudflared |
 | **pbs** | Toshiba Qosmio (2013), 12 GB, 4 TB USB HDD | Proxmox Backup Server |
 | **pi2 / pi4** | Raspberry Pi 2 / Raspberry Pi 4 + 2 TB SSD | DNS (Pi-hole + Unbound) / critical-data backups |
@@ -205,6 +218,7 @@ LAN `192.168.50.0/24`. Every address is a DHCP reservation.
 | Gitea | gittea-repo | 192.168.50.124 |
 | Ansible control node | Ansible | 192.168.50.129 |
 | Survival LXC (offline Wikipedia) | survival | 192.168.50.131 |
+| Cisco Modeling Labs (VM) | cml | 192.168.50.132 |
 | JetKVM #1 | Jet-KVM | 192.168.50.150 |
 | Authentik | Authentik | 192.168.50.151 |
 | Living room printer | Living-Room-Printer | 192.168.50.166 |
@@ -242,6 +256,7 @@ What each label means:
 | File Browser | File-Browser | http://192.168.50.246:8080 | Admin |
 | Homepage, Tautulli | Portainer-Lsky | http://192.168.50.81:4000 / 8181 | LAN/VPN |
 | AI research agent | fred | no web UI yet (SSH menu); its database listens on 127.0.0.1 only | LAN/VPN (SSH) |
+| Cisco Modeling Labs | cml | https://192.168.50.132 | LAN/VPN |
 | Pi-hole | DNS-Skynet | http://192.168.50.2/admin | LAN/VPN |
 | Proxmox VE | Skynet / Little-Skynet | https://192.168.50.8:8006 / .220:8006 | LAN/VPN |
 | Proxmox Backup Server | PBS | https://192.168.50.76:8007 | LAN/VPN |
@@ -279,6 +294,7 @@ Done:
 - [x] PBS backs up its own config
 - [x] The Pi's backup share is writable only by rsync-data's own login
 - [x] AI market-research agent on its own VM: 10 scheduled collectors, nightly Claude summaries (batched, cost-capped), a weekly rule-checked and fact-checked report, breaking-news alerts, nightly database dump with a tested restore
+- [x] Cisco Modeling Labs VM for CCNA practice: 34 labs imported, booted and graded through its API, each verified by a test harness
 
 Next:
 
