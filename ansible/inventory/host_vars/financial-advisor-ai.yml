@@ -27,6 +27,8 @@ advisor_collectors:
   macro: "Mon..Fri 16:00"       # interest rates, inflation, oil, VIX (FRED)
   earnings: "*-*-* 05:45"       # earnings calendar (Nasdaq; estimates from past 8-Ks)
   fundamentals: "*-*-* 06:45"   # revenue, profit, EPS, cash, debt (SEC XBRL company facts)
+  investors: "*-*-* 05:15"      # superinvestor 13F holdings (filed in bursts ~45 days after each quarter)
+  fed: "*-*-* 07,12,18:05"      # Federal Reserve: FOMC statements/minutes, Beige Book, speeches
 
 # Nightly logical dump of the database (advisor-db-backup.timer, root), kept on the VM disk so the
 # 03:30 Proxmox backup of VM 106 always includes a clean dump. Restore: see the script header.
