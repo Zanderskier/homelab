@@ -1,0 +1,21 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Reports one collector run to its Uptime Kuma push monitor. Run by systemd after every
+# advisor-collect@<name>.service (ExecStopPost), which sets SERVICE_RESULT and EXIT_STATUS.
+#   advisor-push <collector>
+# Push URLs: advisor_push_urls in /ansible_config/secrets.yml, installed in advisor.env as
+# ADVISOR_PUSH_<NAME>. A collector without one isn't reported. Never changes the run's result.
+name="$1"
+. /etc/financial-advisor-ai/advisor.env
+var="ADVISOR_PUSH_$(echo "$name" | tr '[:lower:]' '[:upper:]')"
+eval "url=\${$var:-}"
+[ -n "$url" ] || exit 0
+
+if [ "${SERVICE_RESULT:-}" = success ]; then
+  status=up; msg=OK
+else
+  status=down; msg="FAILED%20(${SERVICE_RESULT:-unknown}%20${EXIT_STATUS:-}):%20journalctl%20-u%20advisor-collect@$name"
+fi
+curl -fsS -m 10 --retry 3 -o /dev/null "$url?status=$status&msg=$msg" \
+  || echo "warning: could not reach Uptime Kuma (the collector run itself is unaffected)"
+exit 0

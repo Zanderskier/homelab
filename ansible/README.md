@@ -569,7 +569,17 @@ Settings: `inventory/host_vars/financial-advisor-ai.yml`. Secrets in `/ansible_c
 ```yaml
 advisor_gitea_token: '...'      # Gitea > Settings > Applications: read-only repository access
 advisor_db_password: '...'      # the stack's POSTGRES_PASSWORD (Vaultwarden), letters and digits only
+advisor_congress_api_key: '...' # api.data.gov (free), for the congress_gov collector
+advisor_push_urls:              # Uptime Kuma push monitors, one per collector (optional)
+  rss: https://<kuma>/api/push/<token>
+  prices: ...
 ```
+
+- **Alerts:** after every run, `advisor-push` reports to that collector's Kuma push monitor: `up`, or
+  `down` with the journal command to read. Heartbeats to set in Kuma: rss 4 h, sec 13 h,
+  congress, congress_gov and gdelt 25 h, prices, policy and macro 73 h (weekdays only). A missed run alerts when
+  the heartbeat runs out. Push URLs are checked like the other playbooks' (end at the token, never
+  shared).
 
 - **Update the app:** re-run the playbook (it pulls `advisor_version`, installs the packages pinned in
   `uv.lock`, and applies new database migrations). Dry run first.

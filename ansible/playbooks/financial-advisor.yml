@@ -7,7 +7,9 @@
 #   advisor-collect@<name>.service + .timer one per collector, schedules in host_vars
 # The database itself is the Portainer stack stacks/skynet/financial-advisor-ai.
 # Settings: inventory/host_vars/financial-advisor-ai.yml. Secrets (secrets.yml on the Ansible LXC):
-# advisor_gitea_token (read-only token for the app repo) and advisor_db_password.
+# advisor_gitea_token (read-only token for the app repo), advisor_db_password, and optionally
+# advisor_congress_api_key (api.data.gov) and advisor_push_urls (one Uptime Kuma push URL per
+# collector, e.g. {rss: https://kuma.../api/push/<token>}; each run reports up or down).
 #
 # Re-run it to update the app to advisor_version. Database migrations run on every real run.
 # extra_vars advisor_run_now=true also starts every collector once (in the background).
@@ -57,9 +59,12 @@
           checkout and the settings file. The real run does them.
       when: dry_fresh | bool
 
+    - name: Check the Kuma push URLs before installing them
+      ansible.builtin.import_tasks: tasks/check-push-urls.yml
+
     - name: Packages (acl lets Ansible act as the advisor user)
       ansible.builtin.apt:
-        name: [git, acl, ca-certificates]
+        name: [git, acl, ca-certificates, curl]
         state: present
         update_cache: true
         cache_valid_time: 3600
@@ -134,13 +139,16 @@
       no_log: true            # the diff would print the password in the Actions log
       when: not dry_fresh | bool
 
-    - name: The advisor command
+    - name: The advisor command, and the Kuma reporter the collectors use
       ansible.builtin.template:
-        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor.sh.j2"
-        dest: /usr/local/bin/advisor
+        src: "{{ playbook_dir }}/../templates/financial-advisor/{{ item.src }}"
+        dest: /usr/local/bin/{{ item.dest }}
         owner: root
         group: root
         mode: "0755"
+      loop:
+        - {src: advisor.sh.j2, dest: advisor}
+        - {src: advisor-push.sh.j2, dest: advisor-push}
 
     - name: Install the app's packages exactly as locked in uv.lock
       ansible.builtin.command:

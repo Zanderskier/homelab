@@ -21,4 +21,7 @@ advisor_collectors:
   prices: "Mon..Fri 14:00"      # an hour after the US market closes (13:00 Pacific)
   sec: "*-*-* 07,19:30"         # SEC filings: morning, and after EDGAR closes (19:00 Pacific)
   policy: "Mon..Fri 05:30"      # the Federal Register publishes around 03:00 Pacific on workdays
-  congress: "*-*-* 08:00"       # House trade reports
+  congress: "*-*-* 08:00"       # House and Senate trade reports
+  congress_gov: "*-*-* 06:15"   # new laws and committee hearings (Congress.gov)
+  gdelt: "*-*-* 03:20"          # world-news theme volume (GDELT; slow on purpose, ~5 min)
+  macro: "Mon..Fri 16:00"       # interest rates, inflation, oil, VIX (FRED)
