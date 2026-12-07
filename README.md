@@ -286,7 +286,7 @@ Done:
 - [x] Patch safety: `patch-hosts` warns before a reboot if the NVIDIA driver wasn't built for the new kernel
 - [x] Alerts on the phone (ntfy): failed or missing backup runs, failed Proxmox/PBS jobs, apps and hosts down ([docs/monitoring.md](docs/monitoring.md))
 - [x] Plex GPU health check (5-minute push check), after a silent driver/library mismatch ([docs/gpu.md](docs/gpu.md))
-- [x] Disaster-recovery runbook outline; passwords available offline ([docs/disaster-recovery](docs/disaster-recovery/README.md))
+- [x] Disaster-recovery runbook, usable by hand: symptom table, inventory, step-by-step procedures; passwords available offline ([docs/disaster-recovery](docs/disaster-recovery/README.md))
 - [x] Disaster-recovery restore tests A–C: single files from host-backup, a whole drive, a tier-1 guest with its data
 - [x] One PBS token per host: neither host can read the other's backups or delete any
 - [x] Storage health checks on both hosts and PBS: SMART, missing or read-only drives, space, thin pools ([docs/monitoring.md](docs/monitoring.md))
