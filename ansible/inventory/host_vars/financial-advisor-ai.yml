@@ -30,3 +30,4 @@ advisor_collectors:
 advisor_jobs:
   memory: "*-*-* 21:45"         # notes, daily digests (+ weekly on Sundays, monthly at month end)
   analyze: "Sun 09:00"          # the weekly report (Opus on the first Sunday of a month, else Sonnet)
+  sentinel: "*:0/15"            # breaking-news check: filters -> Haiku triage -> Opus brief -> urgent push

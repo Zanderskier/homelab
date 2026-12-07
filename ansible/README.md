@@ -563,7 +563,7 @@ VM 106 (`financial-advisor-ai`, .57) runs the market-research agent from the app
 /usr/local/bin/advisor                     any app command as the advisor user: sudo advisor collect rss
 ~alex/advisor                              an easy menu (./advisor): reports, account, trades, health
 advisor-collect@<name>.service + .timer    one per collector; schedules in advisor_collectors
-advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory 21:45 daily, analyze Sun 09:00)
+advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory 21:45, analyze Sun 09:00, sentinel every 15 min)
 ```
 
 Settings: `inventory/host_vars/financial-advisor-ai.yml`. Secrets in `/ansible_config/secrets.yml`:
@@ -582,7 +582,7 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
 
 - **Alerts:** after every run, `advisor-push` reports to that collector's Kuma push monitor: `up`, or
   `down` with the journal command to read. Heartbeats to set in Kuma: rss 4 h, sec 13 h,
-  congress, congress_gov, gdelt and memory 25 h, prices, policy and macro 73 h (weekdays only), analyze 8 days. A missed run alerts when
+  congress, congress_gov, gdelt and memory 25 h, prices, policy and macro 73 h (weekdays only), analyze 8 days, sentinel 30 min (it runs every 15). A missed run alerts when
   the heartbeat runs out. Push URLs are checked like the other playbooks' (end at the token, never
   shared).
 
