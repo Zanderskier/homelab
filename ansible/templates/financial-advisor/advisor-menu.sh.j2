@@ -35,6 +35,8 @@ while true; do
   9  Correct a recorded trade (the real fill from Schwab)
  10  Rule scoreboard and post-mortems of closed positions
  11  Upcoming earnings dates
+ 12  Scorecard: every call vs the index fund, slippage
+ 13  Risk: sector split, beta, size guide
   q  Quit
 MENU
   ask $'\n Choose: '
@@ -83,6 +85,8 @@ Trade id to correct (Enter = back): '; id=$REPLY
        $A "${args[@]}"; pause ;;
     10) $A rules | $PAGER_CMD ;;
     11) $A earnings; pause ;;
+    12) $A scorecard | $PAGER_CMD ;;
+    13) $A risk | $PAGER_CMD ;;
     q|Q) exit 0 ;;
   esac
 done
