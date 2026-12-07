@@ -22,3 +22,4 @@ advisor_collectors:
   sec: "*-*-* 07,19:30"         # SEC filings: morning, and after EDGAR closes (19:00 Pacific)
   policy: "Mon..Fri 05:30"      # the Federal Register publishes around 03:00 Pacific on workdays
   congress: "*-*-* 08:00"       # House trade reports
+  congress_gov: "*-*-* 06:15"   # new laws and committee hearings (Congress.gov)

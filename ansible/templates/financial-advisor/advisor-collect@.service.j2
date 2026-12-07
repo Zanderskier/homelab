@@ -10,6 +10,8 @@ Type=oneshot
 User=advisor
 Group=advisor
 ExecStart=/usr/local/bin/advisor collect %i
+# Report the result to the collector's Uptime Kuma push monitor (if it has one).
+ExecStopPost=/usr/local/bin/advisor-push %i
 # A stuck download must not block the next run forever.
 TimeoutStartSec=1h
 Nice=10
