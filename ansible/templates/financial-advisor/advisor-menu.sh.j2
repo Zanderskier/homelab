@@ -55,7 +55,7 @@ while true; do
  13  Risk: sector split, beta, size guide
  14  Market regime and momentum ranking
  15  Evaluate every name: fundamentals and return vs the index fund
- 16  Schwab login (weekly, read-only link)
+ 16  Schwab login (weekly): opens a login page for your PC's browser
  17  Schwab: login expiry, last sync, sync now
   q  Quit
 MENU
@@ -108,7 +108,7 @@ MENU
     13) show risk ;;
     14) show regime ;;
     15) show evaluate ;;
-    16) $A schwab login; pause ;;
+    16) $A schwab web; pause ;;
     17) $A schwab status
         ask $'\nSync with Schwab now? [y/N] '
         [[ "$REPLY" =~ ^[Yy] ]] && $A schwab sync

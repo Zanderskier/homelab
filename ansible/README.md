@@ -589,8 +589,10 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
   the heartbeat runs out. Push URLs are checked like the other playbooks' (end at the token, never
   shared).
 
-- **Broker link (read-only):** `./advisor` 16 is the weekly login: open the link, sign in, tick only the
-  trading account, paste back the `https://127.0.0.1/?code=...` address. The login file lives in
+- **Broker link (read-only):** `./advisor` 16 is the weekly login: it opens a temporary LAN page
+  (`http://<vm>:8765/<one-time key>`, closes after the login or 10 minutes) with the sign-in link
+  and a box for the `https://127.0.0.1/?code=...` address the browser lands on; tick only the
+  trading account. (`advisor schwab login` is the same in the terminal.) The login file lives in
   `/opt/financial-advisor-ai/schwab/` (0700, advisor only). The daily `schwab` run (14:30) puts real
   fills, deposits and dividends into the ledger, checks positions and cash against the broker (a
   difference turns its Kuma monitor red), and pushes a reminder the day before the login expires.
