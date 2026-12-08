@@ -223,7 +223,7 @@
         dest: /etc/systemd/system/advisor-collect@{{ item.key }}.service.d/limits.conf
         mode: "0644"
         content: |
-          # {{ ansible_managed }}
+          # Managed by the homelab financial-advisor playbook (advisor_collector_limits); edits are overwritten.
           [Service]
           TimeoutStartSec={{ item.value.timeout_min }}min
           Environment={{ item.key | upper }}_TIME_BUDGET_MIN={{ item.value.budget_min }}

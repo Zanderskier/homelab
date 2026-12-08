@@ -9,7 +9,11 @@ name="$1"
 . /etc/financial-advisor-ai/advisor.env
 var="ADVISOR_PUSH_$(echo "$name" | tr '[:lower:]' '[:upper:]')"
 eval "url=\${$var:-}"
-[ -n "$url" ] || exit 0
+if [ -z "$url" ]; then
+  # said out loud: a missing URL looks exactly like a dead collector in Uptime Kuma
+  echo "note: no Uptime Kuma push URL for '$name' (advisor_push_urls in secrets.yml): this run is not reported"
+  exit 0
+fi
 
 if [ "${SERVICE_RESULT:-}" = success ]; then
   status=up; msg=OK
