@@ -25,7 +25,7 @@
 # documentation.
 services:
   broker:
-    image: docker.io/library/redis:8.12.1
+    image: docker.io/library/redis:8.12.2
     restart: always
     volumes:
       - /main/paperless-ngx/redisdata:/data
