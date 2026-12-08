@@ -39,6 +39,7 @@ advisor_collectors:
   shorts: "*-*-* 18:20"         # FINRA short volume (posted ~6 pm ET) and twice-monthly short interest
   tsmc: "*-*-* 06:20"           # TSMC monthly revenue 6-K (around the 10th): early AI chip demand
   history: "*-*-* 04:40"        # older yearly reports + 10b5-1 flags (usually nothing new)
+  schwab: "*-*-* 14:30"         # read-only Schwab sync: real fills, deposits, dividends; login reminder on day 6
 
 # Nightly logical dump of the database (advisor-db-backup.timer, root), kept on the VM disk so the
 # 03:30 Proxmox backup of VM 106 always includes a clean dump. Restore: see the script header.

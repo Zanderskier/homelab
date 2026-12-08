@@ -55,6 +55,8 @@ while true; do
  13  Risk: sector split, beta, size guide
  14  Market regime and momentum ranking
  15  Evaluate every name: fundamentals and return vs the index fund
+ 16  Schwab login (weekly, read-only link)
+ 17  Schwab: login expiry, last sync, sync now
   q  Quit
 MENU
   ask $'\n Choose: '
@@ -90,8 +92,7 @@ MENU
        ask "Period: day, week or month (Enter = day): "; period=${REPLY:-day}
        show digest "$scope" --period "$period" ;;
     9) $A ledger trades
-       ask $'
-Trade id to correct (Enter = back): '; id=$REPLY
+       ask $'\nTrade id to correct (Enter = back): '; id=$REPLY
        [ -z "$id" ] && continue
        ask "Shares Schwab shows as filled: "; shares=$REPLY
        ask "Fill price per share: "; price=$REPLY
@@ -107,6 +108,11 @@ Trade id to correct (Enter = back): '; id=$REPLY
     13) show risk ;;
     14) show regime ;;
     15) show evaluate ;;
+    16) $A schwab login; pause ;;
+    17) $A schwab status
+        ask $'\nSync with Schwab now? [y/N] '
+        [[ "$REPLY" =~ ^[Yy] ]] && $A schwab sync
+        pause ;;
     q|Q) exit 0 ;;
   esac
 done

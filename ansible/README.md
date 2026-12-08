@@ -575,6 +575,8 @@ advisor_db_password: '...'      # the stack's POSTGRES_PASSWORD (Vaultwarden), l
 advisor_congress_api_key: '...' # api.data.gov (free), for the congress_gov collector
 advisor_anthropic_api_key: '...'  # console.anthropic.com (spend limit set there), for memory + analyst
 advisor_ntfy_topic: '...'         # report push: a NEW long random topic on ntfy.sh (not the alerts one)
+advisor_schwab_app_key: '...'     # broker developer app "Client ID" (read-only use; order limit 0)
+advisor_schwab_app_secret: '...'  # its "Client Secret"; callback URL https://127.0.0.1
 # advisor_ntfy_url defaults to https://ntfy.sh; advisor_ntfy_token only for a server that needs one
 advisor_push_urls:              # Uptime Kuma push monitors, one per collector (optional)
   rss: https://<kuma>/api/push/<token>
@@ -583,10 +585,16 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
 
 - **Alerts:** after every run, `advisor-push` reports to that collector's Kuma push monitor: `up`, or
   `down` with the journal command to read. Heartbeats to set in Kuma: rss 4 h, sec 13 h,
-  congress, congress_gov, gdelt, memory, earnings, fundamentals, investors, surprises, calendar, shorts, tsmc, history and db_backup 25 h, fed 13 h, prices, policy and macro 73 h (weekdays only), analyze 8 days, sentinel 30 min (it runs every 15). A missed run alerts when
+  congress, congress_gov, gdelt, memory, earnings, fundamentals, investors, surprises, calendar, shorts, tsmc, history, schwab and db_backup 25 h, fed 13 h, prices, policy and macro 73 h (weekdays only), analyze 8 days, sentinel 30 min (it runs every 15). A missed run alerts when
   the heartbeat runs out. Push URLs are checked like the other playbooks' (end at the token, never
   shared).
 
+- **Broker link (read-only):** `./advisor` 16 is the weekly login: open the link, sign in, tick only the
+  trading account, paste back the `https://127.0.0.1/?code=...` address. The login file lives in
+  `/opt/financial-advisor-ai/schwab/` (0700, advisor only). The daily `schwab` run (14:30) puts real
+  fills, deposits and dividends into the ledger, checks positions and cash against the broker (a
+  difference turns its Kuma monitor red), and pushes a reminder the day before the login expires.
+  Option 17 shows the expiry and the last check.
 - **Update the app:** re-run the playbook (it pulls `advisor_version`, installs the packages pinned in
   `uv.lock`, and applies new database migrations). Dry run first.
 - **Logs:** `journalctl -u 'advisor-collect@*' --since today`. Every run also leaves a row in the

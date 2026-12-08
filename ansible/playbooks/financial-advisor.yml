@@ -127,6 +127,15 @@
         msg: "{{ app_checkout.before | default('none', true) }} -> {{ app_checkout.after | default('?') }}"
       when: not dry_fresh | bool
 
+    - name: Private folder for the Schwab login (token file readable only by advisor)
+      ansible.builtin.file:
+        path: "{{ advisor_home }}/schwab"
+        state: directory
+        owner: advisor
+        group: advisor
+        mode: "0700"
+      when: not dry_fresh | bool
+
     - name: Settings folder
       ansible.builtin.file:
         path: /etc/financial-advisor-ai
