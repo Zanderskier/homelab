@@ -637,7 +637,7 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
   Restore into the running container:
   `docker exec -i advisor-db pg_restore -U advisor -d advisor --clean --if-exists < /srv/financial-advisor-ai/backups/advisor-YYYY-MM-DD.dump`
 - **Claude spend:** the memory job stops (and reports `down`) before the month's spend passes
-  `advisor_memory_budget_usd` (host_vars, default 1.50 of the $3 cap). Every request's cost is in
+  `advisor_memory_budget_usd` (host_vars, $2 of the $5 cap). Every request's cost is in
   the `api_usage` table. First run on a new install: `sudo advisor memory --days 400` notes the
   whole history once (under $1).
 - **Run collectors now:** the playbook with `advisor_run_now=true`, or one by hand on the VM:
