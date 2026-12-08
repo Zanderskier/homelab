@@ -206,6 +206,31 @@
         mode: "0644"
       loop: [advisor-collect@.service, advisor-job@.service]
 
+    # Longer limits for slow collectors (host_vars advisor_collector_limits): one drop-in holds the
+    # hard systemd limit AND the app's own time budget, kept below it so the app always stops
+    # cleanly (and saves what it has) before systemd would kill it.
+    - name: Folders for the per-collector limits
+      ansible.builtin.file:
+        path: /etc/systemd/system/advisor-collect@{{ item.key }}.service.d
+        state: directory
+        mode: "0755"
+      loop: "{{ advisor_collector_limits | default({}) | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Per-collector time limits (drop-ins)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/advisor-collect@{{ item.key }}.service.d/limits.conf
+        mode: "0644"
+        content: |
+          # {{ ansible_managed }}
+          [Service]
+          TimeoutStartSec={{ item.value.timeout_min }}min
+          Environment={{ item.key | upper }}_TIME_BUDGET_MIN={{ item.value.budget_min }}
+      loop: "{{ advisor_collector_limits | default({}) | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}: killed at {{ item.value.timeout_min }} min, stops itself at {{ item.value.budget_min }}"
+
     - name: One timer per collector
       ansible.builtin.template:
         src: "{{ playbook_dir }}/../templates/financial-advisor/advisor-collect.timer.j2"

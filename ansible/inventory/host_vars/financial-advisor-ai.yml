@@ -28,7 +28,8 @@ advisor_collectors:
   policy: "Mon..Fri 05:30"      # the Federal Register publishes around 03:00 Pacific on workdays
   congress: "*-*-* 08:00"       # House and Senate trade reports
   congress_gov: "*-*-* 06:15"   # new laws and committee hearings (Congress.gov)
-  gdelt: "*-*-* 03:20"          # world-news theme volume (GDELT; slow on purpose, ~5 min)
+  gdelt: "*-*-* 03,09,15,21:20" # world-news theme volume (GDELT). 4 tries a day: GDELT often throttles;
+                                #   later runs only redo themes not fetched in the last 20 h
   macro: "Mon..Fri 16:00"       # interest rates, inflation, oil, VIX (FRED)
   earnings: "*-*-* 05:45"       # earnings calendar (Nasdaq; estimates from past 8-Ks)
   fundamentals: "*-*-* 06:45"   # revenue, profit, EPS, cash, debt (SEC XBRL company facts)
@@ -42,6 +43,11 @@ advisor_collectors:
   contracts: "*-*-* 05:05"      # federal contract money committed per company (USAspending.gov)
   exits: "Mon..Fri 14:20"        # exit-rule watcher: holdings vs their exit levels and -25% (push, no details)
   schwab: "*-*-* 14:30"         # read-only Schwab sync: real fills, deposits, dividends; login reminder on day 6
+
+# Slow collectors: systemd kills a run at timeout_min; the app stops itself at budget_min
+# (always below it) and keeps what it fetched. Others use the unit's default 1 h.
+advisor_collector_limits:
+  gdelt: {timeout_min: 90, budget_min: 75}
 
 # Dashboard (advisor-web.service): only Authentik's proxy outpost (CT 108) may reach it.
 advisor_web_port: 8090
