@@ -43,6 +43,8 @@ advisor_collectors:
   contracts: "*-*-* 05:05"      # federal contract money committed per company (USAspending.gov)
   exits: "Mon..Fri 14:20"        # exit-rule watcher: holdings vs their exit levels and -25% (push, no details)
   schwab: "*-*-* 14:30"         # read-only Schwab sync: real fills, deposits, dividends; login reminder on day 6
+  headlines: "*-*-* 04,10,16,22:35"  # theme backup A: our own Google News search per world-news theme
+  wiki: "*-*-* 05:25,17:25"     # theme backup C: Wikipedia views per theme (yesterday is final after midnight UTC)
 
 # Slow collectors: systemd kills a run at timeout_min; the app stops itself at budget_min
 # (always below it) and keeps what it fetched. Others use the unit's default 1 h.
