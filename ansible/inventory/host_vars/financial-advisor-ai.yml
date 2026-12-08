@@ -41,6 +41,10 @@ advisor_collectors:
   history: "*-*-* 04:40"        # older yearly reports + 10b5-1 flags (usually nothing new)
   schwab: "*-*-* 14:30"         # read-only Schwab sync: real fills, deposits, dividends; login reminder on day 6
 
+# Dashboard (advisor-web.service): only Authentik's proxy outpost (CT 108) may reach it.
+advisor_web_port: 8090
+advisor_web_trusted_proxies: 192.168.50.151
+
 # Nightly logical dump of the database (advisor-db-backup.timer, root), kept on the VM disk so the
 # 03:30 Proxmox backup of VM 106 always includes a clean dump. Restore: see the script header.
 advisor_db_backup_time: "*-*-* 02:40"

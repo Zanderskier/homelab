@@ -597,6 +597,36 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
   fills, deposits and dividends into the ledger, checks positions and cash against the broker (a
   difference turns its Kuma monitor red), and pushes a reminder the day before the login expires.
   Option 17 shows the expiry and the last check.
+- **Dashboard** (`advisor-web.service`, port 8090): reports, the account vs the index twins, buttons
+  instead of the menu, charts, tax view, the weekly broker login. It has no login of its own: it sits
+  behind Authentik's **embedded proxy outpost**, the same pattern as Kiwix, and trusts the login
+  header only from Authentik (`advisor_web_trusted_proxies`, CT 108). One-time setup:
+  1. Authentik → Providers → new **Proxy Provider**, "Proxy" mode: external host
+     `https://<advisor hostname>`, internal host `http://192.168.50.57:8090`.
+  2. Applications → new app on that provider; bind a group policy (only you).
+     Outposts → the embedded outpost → add the app.
+  3. Cloudflare → the tunnel → public hostname `<advisor hostname>` → `http://192.168.50.151:9000`
+     (Authentik, like Kiwix's route).
+  4. **VM firewall** (Proxmox, so nothing inside the VM can turn it off). Create
+     `/etc/pve/firewall/106.fw` on skynet, then tick **Firewall** on VM 106's network device
+     (Hardware → net0 → Firewall):
+     ```
+     [OPTIONS]
+     enable: 1
+     policy_in: DROP
+
+     [RULES]
+     IN ACCEPT -source 192.168.50.151 -p tcp -dport 8090 -log nolog # dashboard, only from Authentik
+     IN ACCEPT -source 192.168.50.81 -p tcp -dport 9001 -log nolog # Portainer agent, from the server
+     IN ACCEPT -source 192.168.50.0/24 -p tcp -dport 22 -log nolog # SSH from the LAN
+     IN ACCEPT -p icmp -log nolog # ping
+     ```
+     Before saving, check SSH still works from a second window. If you use SSH over the VPN and
+     its clients don't appear as 192.168.50.x, add their subnet to the SSH rule. Break-glass:
+     VM 106 → Firewall → Options → Firewall: No. The menu's terminal login (`advisor schwab
+     login`) keeps working; the LAN login page on 8765 is replaced by the dashboard's Schwab page.
+  5. Optional: tax estimates need your marginal rates in secrets.yml: `advisor_tax_federal_rate`,
+     `advisor_tax_federal_lt_rate`, `advisor_tax_state_rate` (percent, e.g. `22`).
 - **Update the app:** re-run the playbook (it pulls `advisor_version`, installs the packages pinned in
   `uv.lock`, and applies new database migrations). Dry run first.
 - **Logs:** `journalctl -u 'advisor-collect@*' --since today`. Every run also leaves a row in the

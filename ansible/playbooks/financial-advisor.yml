@@ -153,6 +153,7 @@
         group: advisor
         mode: "0640"
       no_log: true            # the diff would print the password in the Actions log
+      register: advisor_env
       when: not dry_fresh | bool
 
     - name: The advisor command, and the Kuma reporter the collectors use
@@ -259,6 +260,23 @@
         state: started
         daemon_reload: true
       when: not ansible_check_mode
+
+    - name: Dashboard service (behind Authentik; see the README)
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor-web.service.j2"
+        dest: /etc/systemd/system/advisor-web.service
+        mode: "0644"
+      register: web_unit
+
+    # Restarted whenever the app, its settings or the unit changed, so it always runs the new code.
+    - name: Dashboard running (restarted after an update)
+      ansible.builtin.systemd_service:
+        name: advisor-web.service
+        enabled: true
+        state: "{{ 'restarted' if (web_unit.changed or (app_checkout.changed | default(false))
+                  or (advisor_env.changed | default(false))) else 'started' }}"
+        daemon_reload: true
+      when: not ansible_check_mode and not dry_fresh | bool
 
     - name: Run every collector once now (in the background)
       ansible.builtin.command: systemctl start --no-block advisor-collect@{{ item.key }}.service  # noqa: command-instead-of-module

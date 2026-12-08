@@ -1,0 +1,23 @@
+# {{ ansible_managed }}
+# The advisor dashboard. Reached only through Authentik's proxy outpost: the app believes the
+# login header only from WEB_TRUSTED_PROXIES, and the VM firewall lets only Authentik reach the port.
+[Unit]
+Description=Financial Advisor AI dashboard
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=simple
+User=advisor
+Group=advisor
+ExecStart=/usr/local/bin/advisor web
+Restart=on-failure
+RestartSec=10
+# Read-only system, writable only where the app keeps its cache and the Schwab login file.
+ProtectSystem=strict
+ReadWritePaths={{ advisor_home }}
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
