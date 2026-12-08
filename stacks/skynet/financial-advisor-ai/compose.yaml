@@ -10,7 +10,7 @@
 
 services:
   db:
-    image: docker.io/pgvector/pgvector:0.8.7-pg18
+    image: docker.io/pgvector/pgvector:1.0.0-pg18
     container_name: advisor-db
     restart: always
     environment:
