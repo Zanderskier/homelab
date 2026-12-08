@@ -39,6 +39,7 @@ advisor_collectors:
   shorts: "*-*-* 18:20"         # FINRA short volume (posted ~6 pm ET) and twice-monthly short interest
   tsmc: "*-*-* 06:20"           # TSMC monthly revenue 6-K (around the 10th): early AI chip demand
   history: "*-*-* 04:40"        # older yearly reports + 10b5-1 flags (usually nothing new)
+  contracts: "*-*-* 05:05"      # federal contract money committed per company (USAspending.gov)
   exits: "Mon..Fri 14:20"        # exit-rule watcher: holdings vs their exit levels and -25% (push, no details)
   schwab: "*-*-* 14:30"         # read-only Schwab sync: real fills, deposits, dividends; login reminder on day 6
 
