@@ -64,5 +64,5 @@ advisor_db_backup_keep: 14
 # Longer jobs (advisor-job@<name>): Claude reads the day's items after the evening collectors.
 advisor_jobs:
   memory: "*-*-* 21:45"         # notes, daily digests (+ weekly on Sundays, monthly at month end)
-  analyze: "Sun 09:00"          # the weekly report (Opus on the first Sunday of a month, else Sonnet)
+  analyze: "Sun 09,13,17:00"     # the weekly report; 13:00 and 17:00 are retries that stop at once if it exists
   sentinel: "*:0/15"            # breaking-news check: filters -> Haiku triage -> Opus brief -> urgent push

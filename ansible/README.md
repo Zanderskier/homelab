@@ -564,7 +564,7 @@ VM 106 (`financial-advisor-ai`, .57) runs the market-research agent from the app
 ~alex/advisor                              an easy menu (./advisor): reports, account, trades, health
 advisor-db-backup.timer                    nightly pg_dump 02:40, 14 kept in /srv/financial-advisor-ai/backups
 advisor-collect@<name>.service + .timer    one per collector; schedules in advisor_collectors
-advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory 21:45, analyze Sun 09:00, sentinel every 15 min)
+advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory 21:45, analyze Sun 09:00 with retries at 13:00 and 17:00, sentinel every 15 min)
 ```
 
 Settings: `inventory/host_vars/financial-advisor-ai.yml`. Secrets in `/ansible_config/secrets.yml`:
