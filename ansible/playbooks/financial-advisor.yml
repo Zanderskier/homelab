@@ -293,13 +293,14 @@
         mode: "0644"
       register: web_unit
 
-    # Restarted whenever the app, its settings or the unit changed, so it always runs the new code.
-    - name: Dashboard running (restarted after an update)
+    # Restarted on every run (a ~1 s blip), so it always runs the installed code: a run that only
+    # restarted it "when something changed" missed the case where an earlier, failed run had
+    # already pulled the new app (2026-12-08).
+    - name: Dashboard running (restarted, so it runs the installed code)
       ansible.builtin.systemd_service:
         name: advisor-web.service
         enabled: true
-        state: "{{ 'restarted' if (web_unit.changed or (app_checkout.changed | default(false))
-                  or (advisor_env.changed | default(false))) else 'started' }}"
+        state: restarted
         daemon_reload: true
       when: not ansible_check_mode and not dry_fresh | bool
 
