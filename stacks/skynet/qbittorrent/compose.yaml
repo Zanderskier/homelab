@@ -24,7 +24,7 @@ services:
   # pia-qbittorrent's network namespace, so its requests leave through the VPN tunnel.
   # The endpoint and session cookie are Portainer variables, not part of this repo.
   seedbox-ip-sync:
-      image: docker.io/curlimages/curl:8.23.0
+      image: docker.io/curlimages/curl:8.24.0
       container_name: seedbox-ip-sync
       network_mode: "service:pia-qbittorrent"
       depends_on:
