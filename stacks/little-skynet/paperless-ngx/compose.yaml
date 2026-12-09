@@ -95,7 +95,7 @@ services:
       - "--chromium-allow-list=file:///tmp/.*"
 
   tika:
-    image: docker.io/apache/tika:4.2.0
+    image: docker.io/apache/tika:4.3.0
     restart: always
 
 volumes:
