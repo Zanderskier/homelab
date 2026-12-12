@@ -11,7 +11,7 @@ advisor_repo_url: http://192.168.50.124:3000/alex/financial-advisor-ai.git
 # A branch, tag or commit of the app repo. Re-run the playbook after changing it.
 advisor_version: main
 # renovate: datasource=github-releases depName=astral-sh/uv
-advisor_uv_version: 0.13.13
+advisor_uv_version: 0.13.15
 # The SEC requires every program to identify itself with a contact address.
 advisor_sec_user_agent: financial-advisor-ai sec@failsafe.work
 
