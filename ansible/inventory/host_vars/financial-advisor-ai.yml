@@ -46,6 +46,7 @@ advisor_collectors:
   wiki: "*-*-* 05:25,17:25"     # theme backup C: Wikipedia views per theme (yesterday is final after midnight UTC)
   drill: "Sat 06:30"            # PACE drill: proves every backup source works, the day before the report (no data written)
   estimates: "*-*-* 07:10"      # analyst forecasts saved daily (research: builds a revision history; not in the briefing yet)
+  dips: "Mon..Fri 14:40"         # forward dip log: every new 20%+ drop in our stocks, after the prices (research, release 2)
 
 # Slow collectors: systemd kills a run at timeout_min; the app stops itself at budget_min
 # (always below it) and keeps what it fetched. Others use the unit's default 1 h.
