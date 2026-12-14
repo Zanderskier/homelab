@@ -595,7 +595,7 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
   trading account. (`advisor schwab login` is the same in the terminal.) The login file lives in
   `/opt/financial-advisor-ai/schwab/` (0700, advisor only). The daily `schwab` run (14:30) puts real
   fills, deposits and dividends into the ledger, checks positions and cash against the broker (a
-  difference turns its Kuma monitor red), and pushes a reminder the day before the login expires.
+  difference turns its Kuma monitor red), and pushes a reminder at least 24 hours before the login expires (then daily until the next login).
   Option 17 shows the expiry and the last check.
 - **Dashboard** (`advisor-web.service`, port 8090): reports, the account vs the index twins, buttons
   instead of the menu, charts, tax view, the weekly broker login. It has no login of its own: it sits
