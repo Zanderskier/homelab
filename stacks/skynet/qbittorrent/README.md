@@ -14,7 +14,7 @@ VPN's network namespace, the tracker sees the VPN IP, not the home IP.
 The sidecar saves any cookie the tracker sends back in
 `/mnt/media-storage/arr-stack/qbittorrent/seedbox/session.cookies` and reuses it. If the saved cookie
 is missing or rejected (anything but the hourly rate limit), it falls back to `SEEDBOX_SESSION_COOKIE`.
-The variable may be the bare token or `mam_id=<token>`. To replace the session, update the variable
+The variable may be the bare token or `id=<token>`. To replace the session, update the variable
 in Portainer, delete that file, and redeploy. Results are in the `seedbox-ip-sync` logs. Each error
 line is followed by a `Fix:` line.
 
