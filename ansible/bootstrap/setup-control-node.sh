@@ -25,7 +25,7 @@ mkdir -p "$RUNNER_HOME"
 echo "== Packages"
 apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-  git curl ca-certificates nodejs openssh-client unattended-upgrades >/dev/null
+  git curl ca-certificates nodejs openssh-client sudo unattended-upgrades >/dev/null
 
 # Ansible doesn't patch the machine it runs on, so this LXC updates itself.
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
