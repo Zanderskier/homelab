@@ -1,4 +1,5 @@
-# --- Homelab notes (everything below the dashed line is Immich's upstream file, unchanged) -------
+# --- Homelab notes (everything below the dashed line is Immich's upstream file, unchanged, -------
+#     except the database image: see the last note)
 #   - Deployed by Ansible (ansible/playbooks/immich.yml) to /mnt/immich/immich/docker-compose.yml on
 #     the Immich VM, NOT by Portainer.
 #   - The version is NOT set here: it's immich_version in ansible/inventory/host_vars/immich.yml,
@@ -6,6 +7,9 @@
 #   - .env (DB password, paths) lives only on the VM. See .env.example for its variables.
 #   - When release notes say "update your docker-compose.yml", replace everything below the dashed
 #     line with the new upstream file, in the same PR as the version bump.
+#   - The database image stays on Postgres 14 for now. v4's file uses 19-vectorchord1.5.0, which can't
+#     start on a Postgres 14 data folder. The move to 19 is a separate step, through the
+#     19-vectorchord1.5.0-upgrade image: https://immich.app/blog/v4-migration
 # -------------------------------------------------------------------------------------------------
 #
 # WARNING: To install Immich, follow our guide: https://docs.immich.app/install/docker-compose
@@ -28,6 +32,7 @@ services:
     volumes:
       # Do not edit the next line. If you want to change the media storage location on your system, edit the value of UPLOAD_LOCATION in the .env file
       - ${UPLOAD_LOCATION}:/data
+      - ./cache:/cache
       - /etc/localtime:/etc/localtime:ro
     env_file:
       - .env
@@ -52,15 +57,13 @@ services:
       - model-cache:/cache
     env_file:
       - .env
-    environment:
-      MACHINE_LEARNING_MODEL_REVISION: v2
     restart: always
     healthcheck:
       disable: false
 
   redis:
     container_name: immich_redis
-    image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
     healthcheck:
       test: redis-cli ping | grep -q PONG || exit 1
     restart: always

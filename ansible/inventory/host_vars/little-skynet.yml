@@ -7,6 +7,7 @@ host_backup_paths:
     path: /mnt/second-drive      # immich data backup
     exclude:
       - /immich/postgres     # live database files; restore from immich/library/backups instead
+      - /immich/cache        # Immich v4's cache folder: rebuilt on its own, not worth keeping
 
 
 host_backup_id: little-skynet             # shows in PBS as host/little-skynet
@@ -31,6 +32,9 @@ rsync_data_jobs:
     mount: /mnt/second-drive
     src: /mnt/second-drive/immich # photos, plus Immich's own database dumps
     comment: Immich photos and Immich's database dumps
+    exclude:
+      - /postgres/                # live database files, changing while copied; the dumps are in library/backups
+      - /cache/                   # Immich v4's cache folder: rebuilt on its own
 rsync_data_vaultwarden:           # SQLite: copied with sqlite3 .backup and integrity-checked
   name: vaultwarden_backup
   mount: /mnt/main-drive
