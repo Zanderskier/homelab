@@ -11,6 +11,15 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
   Fixed with `systemctl restart docker`. `docker.yml` now masks the service on every Docker host
   whose `/etc/nftables.conf` is the stock, empty one.
 
+## 2026-12-20: Immich v4
+
+- **Immich 3.4 → 4.0** with v4's compose file, the database kept on Postgres 14 (v4 still supports it).
+  v4's new cache folder is left out of the backups. Phone apps older than v3 stop working: update them.
+- **The move to Postgres 19 failed safely and was reverted:** Postgres 19's image refuses a data folder
+  on a VM shared folder (virtiofs), and Immich's is on one. It stopped before touching the data. The
+  fix (move the database onto the VM's disk first) is planned:
+  [ansible/README.md](../ansible/README.md#planned-postgres-19-with-the-database-on-the-vms-own-disk).
+
 ## 2026-12-07: a runbook that works without help
 
 - The [disaster-recovery runbook](disaster-recovery/README.md) now starts with a symptom table, and has

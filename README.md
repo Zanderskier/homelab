@@ -302,6 +302,7 @@ Done:
 Next:
 
 - [ ] Upgrade Proxmox Backup Server 3.4 → 4 (Debian 13), to match PVE 9 on both hosts
+- [ ] Immich's database to Postgres 19, moved off the virtiofs share onto the VM's disk (needed before Immich v5; plan in [ansible/README.md](ansible/README.md#planned-postgres-19-with-the-database-on-the-vms-own-disk))
 - [ ] More health checks: `patch-guests` runs, the Pi's disk
 - [ ] Remaining host config into Ansible (Samba, fstab options)
 - [ ] Convert the four privileged containers to unprivileged
