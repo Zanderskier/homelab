@@ -288,6 +288,41 @@ That restore follows Immich's backup-and-restore guide. Then set `immich_version
 too, so the next run doesn't upgrade again, and close or ignore Renovate's PR until the problem is
 fixed upstream.
 
+### Postgres 14 -> 19 (Immich v4)
+
+Immich v4 moves to Postgres 19. The compose file's database image is
+`19-vectorchord1.5.0-upgrade`, which upgrades the old data folder on its first start. Immich's notes
+give no rollback, so keep a copy of the folder. On the Immich VM, **before merging** the image change:
+
+```bash
+cd /mnt/immich/immich
+sudo docker compose stop
+sudo cp -a postgres postgres-pg14-$(date +%F)          # ~2 GB; the fastest way back
+sudo docker compose start
+```
+
+Then merge. The deploy dumps the database (still 14), pulls the new image and starts it. Check:
+
+```bash
+sudo docker exec immich_postgres psql -U postgres -tAc 'select version()' | cut -c1-20   # PostgreSQL 19
+sudo docker logs --tail 30 immich_postgres; sudo docker compose ps
+```
+
+Then in the app: photos load, search by words finds things, faces are there.
+
+**Rollback** (data and image back to 14):
+
+```bash
+cd /mnt/immich/immich
+sudo docker compose down
+sudo mv postgres postgres-pg19-failed-$(date +%F)
+sudo mv postgres-pg14-<date> postgres
+```
+
+Revert the image change in the repo and run the `immich` playbook. If the copy is unusable, restore the
+dump in `pre-update-dumps/` instead (see "Rolling back a bad upgrade"). After a few good days, delete
+the `postgres-pg14-*` copy.
+
 ## Portainer
 
 One Portainer server (192.168.50.81) is the single pane of glass. Every other host that should
