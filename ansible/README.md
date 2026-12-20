@@ -288,6 +288,43 @@ That restore follows Immich's backup-and-restore guide. Then set `immich_version
 too, so the next run doesn't upgrade again, and close or ignore Renovate's PR until the problem is
 fixed upstream.
 
+### Planned: Postgres 19, with the database on the VM's own disk
+
+**Status:** planned, not done. Immich v4 runs on Postgres 14, which v4 still supports. Immich plans to
+deprecate Postgres below 18 in v5, so this has to happen before v5.
+
+**Why it isn't a one-line change.** Immich's database folder is on the virtiofs share
+(`/mnt/immich/immich/postgres`, really little-skynet's `/mnt/second-drive`). The 19 image refuses to
+start there: `PGDATA is on 'fuseblk', which is not safe for a PostgreSQL database`. Tried on
+2026-12-20: the container never started, nothing was converted, and the change was reverted (PR #159
+and its revert). Immich has always recommended local disk for the database; this enforces it.
+
+**The plan: two separate changes, each checked before the next.** First move the PG 14 folder onto
+the VM's disk (still Postgres 14, which doesn't mind where its folder is). Then switch the image to
+Immich's `-upgrade` image, which converts an older data folder on its first start: Immich's documented
+path, now on local disk.
+
+```
+before:  VM 103 ── virtiofs ── /mnt/second-drive/immich/postgres   (PG 14; excluded from host-backup)
+after:   VM 103's own disk (local-lvm) ── /opt/immich/postgres     (PG 19; in VM 103's nightly PBS backup)
+         photos stay on the virtiofs share, unchanged
+```
+
+| Step | Where | What | Check |
+|---|---|---|---|
+| 0. Facts | VM | Free space on `/`; the extensions in use (`\dx`); whether the QEMU guest agent runs (it lets PBS freeze the disk for a clean copy) | — |
+| 1. Move | VM, by hand | `docker compose down`; `cp -a postgres /opt/immich/postgres`; in `.env`, `DB_DATA_LOCATION=/opt/immich/postgres` (Ansible never edits that line); `docker compose up -d --wait` | Still PG 14, Immich works, `docker inspect` shows the new path. **Stop here for a few days if you like** |
+| 2. Upgrade | Merge a PR: the image becomes `19-vectorchord1.5.0-upgrade@sha256:...`, `.env.example` the new path | The deploy dumps the database (14, running) as usual, then the `-upgrade` image converts the folder | `select version()` says 19, `\dx` lists the vector extension, photos load, search by words and faces work |
+| 3. Clean up | After a week | Delete the old folder on the share; optionally switch to the image without `-upgrade` | — |
+
+**Rollback:**
+- **After step 1:** the original folder on the share is untouched. Set `DB_DATA_LOCATION=./postgres`, then `docker compose up -d`.
+- **After step 2:** the same, plus revert the PR. The converted 19 folder is simply abandoned.
+
+**Backups after the move:** the database is in VM 103's nightly PBS backup (03:00). Immich's own nightly
+dumps (`library/backups`, on the share) stay in host-backup and rsync-data. Two independent copies, where
+today there are only the dumps. The extra ~2 GB on the VM's disk lands in the thin pool, which is 12% used.
+
 ## Portainer
 
 One Portainer server (192.168.50.81) is the single pane of glass. Every other host that should
