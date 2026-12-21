@@ -7,12 +7,11 @@
 #   - .env (DB password, paths) lives only on the VM. See .env.example for its variables.
 #   - When release notes say "update your docker-compose.yml", replace everything below the dashed
 #     line with the new upstream file, in the same PR as the version bump.
-#   - The database image is 19-vectorchord1.5.0-upgrade (pinned by digest), as Immich's v4 migration
-#     says: it upgrades an older data folder (here Postgres 14) on its first start, and is fine to keep
-#     running afterwards. https://immich.app/blog/v4-migration . Steps and rollback: ansible/README.md
-#     ("Planned: Postgres 19, with the database on the VM's own disk"). The data folder must be on
-#     local disk (DB_DATA_LOCATION=/opt/immich/postgres): the image refuses a virtiofs share.
-#     Plain 19-vectorchord1.5.0 only saves some disk space; optional.
+#   - The database is Postgres 19 (19-vectorchord1.5.0, pinned by digest). It was converted from
+#     Postgres 14 on 2026-12-21 by the 19-vectorchord1.5.0-upgrade image, which asks to be replaced by
+#     this one afterwards. https://immich.app/blog/v4-migration . How, and the rollback: ansible/README.md
+#     ("Postgres 19, with the database on the VM's own disk"). The data folder must be on local disk
+#     (DB_DATA_LOCATION=/opt/immich/postgres): the image refuses a virtiofs share.
 # -------------------------------------------------------------------------------------------------
 #
 # WARNING: To install Immich, follow our guide: https://docs.immich.app/install/docker-compose
@@ -73,7 +72,7 @@ services:
 
   database:
     container_name: immich_postgres
-    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_USER: ${DB_USERNAME}

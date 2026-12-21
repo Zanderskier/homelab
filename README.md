@@ -298,11 +298,11 @@ Done:
 - [x] The Pi's backup share is writable only by rsync-data's own login
 - [x] AI market-research agent on its own VM: 17 scheduled collectors, market-regime and earnings-surprise views, red-team review, risk panel, scored track record, nightly Claude summaries (batched, cost-capped), a weekly rule-checked and fact-checked report, breaking-news alerts, nightly database dump with a tested restore
 - [x] Proxmox Backup Server 3.4 → 4.2 (Debian 13), with an LVM snapshot to roll back to
+- [x] Immich's database on Postgres 19, moved off the virtiofs share onto the VM's disk (and so into PBS)
 - [x] Cisco Modeling Labs VM for CCNA practice: 34 labs imported, booted and graded through its API, each verified by a test harness
 
 Next:
 
-- [ ] Immich's database to Postgres 19, moved off the virtiofs share onto the VM's disk (needed before Immich v5; plan in [ansible/README.md](ansible/README.md#planned-postgres-19-with-the-database-on-the-vms-own-disk))
 - [ ] More health checks: `patch-guests` runs, the Pi's disk
 - [ ] Remaining host config into Ansible (Samba, fstab options)
 - [ ] Convert the four privileged containers to unprivileged
