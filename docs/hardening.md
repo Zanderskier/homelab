@@ -274,8 +274,6 @@ UUIDs and serials, never `/dev/nvmeXn1`.
 - **Privileged containers with full device access** (`lxc.cgroup2.devices.allow: a`):
   little-skynet CT 100 and 101, skynet CT 100 and 102. Root in those containers is close to root on
   the host. Converting them to unprivileged (with ID-mapped bind mounts) is planned.
-- **The old PBS account `Backup-control-account@pbs`** is disabled and has no permissions (2026-12-01).
-  Delete it after a quiet week.
 - **Host config into Ansible** (Samba, fstab options), so this page becomes code. The rsync script
   is done (`rsync-data`).
 

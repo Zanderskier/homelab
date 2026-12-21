@@ -52,7 +52,7 @@ with the vault export, and reprint it after big changes.
 
 | What | Where | How to get it back |
 |---|---|---|
-| Every running guest's disk (checked 2026-11-30; VM 106 and the CML VM were added later: **CHECK** they're in the job) | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
+| Every running guest's disk (checked 2026-11-30; skynet's VM 104 (CML) and VM 106 confirmed 2026-12-21) | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
 | Bind-mounted data (`/mnt/nvme1`, `/mnt/nvme0`, `/mnt/second-drive`) | PBS namespace `hosts`, `host/<host>`, nightly | `proxmox-backup-client restore`, see [ansible/README.md](../../ansible/README.md#host-folder-backups-host-backup) |
 | Host config (`/etc`, `/etc/pve`, `/root`, crontabs) | Same snapshot: `etc`, `pve`, `root`, `crontabs` archives | Same. Single files: PBS UI → snapshot → archive → Download |
 | Vaultwarden, documents, photos (little-skynet) | `/mnt/temp-mnt` (USB, ext4) and the Pi 4 (CIFS), 01:00 nightly | Copy back with rsync. **Use the USB copy first**: the Pi copy loses Linux owners |
@@ -332,8 +332,10 @@ from**. Vaultwarden, photos and documents still have the USB and Pi copies. **No
 
 **PBS's boot disk died, the backup drive is fine:**
 
-1. Install the **same major version** (3.4 until the upgrade) with the same hostname and IP
-   (192.168.50.76), without the backup drive connected.
+1. Install the **same major version** (PBS 4 since 2026-12-20) with the same hostname and IP
+   (192.168.50.76), without the backup drive connected. The installer on the JetKVMs and the USB stick
+   is still **3.4**: see Known gaps. A 3.4 install also works: upgrade it to 4 before step 4, as in
+   the [changelog](../changelog.md#2026-12-20-pbs-34--42).
 2. Connect it and mount it at `/mnt/backups` by UUID, with `nofail`. **Never format it.**
 3. UI → Add Datastore: name `pbs-external-wd`, path `/mnt/backups`, Advanced → **Reuse existing
    datastore**.
@@ -414,8 +416,10 @@ unreachable apps means start with little-skynet.
 - [ ] **Not backed up at all:** Pi-hole's settings (Teleporter export), the router's settings (ASUS →
   Administration → Restore/Save/Upload Setting), the Pis' SD cards, the JetKVMs' settings. Save the first
   two into Vaultwarden as attachments.
-- [ ] **CHECK:** VM 106 and the Cisco Modeling Labs VM are in skynet's backup job.
-- [ ] **CHECK:** which JetKVM is on which host; label them.
+- [x] VM 106 and the Cisco Modeling Labs VM (104) are in skynet's backup job (2026-12-21).
+- [x] JetKVM .150 is on skynet, .18 on little-skynet. Put a label on each.
+- [ ] **The PBS installer is 3.4, PBS is 4.** Download the PBS 4 ISO, check its SHA256, and put it on
+  both JetKVMs and the USB stick.
 - [ ] **CHECK:** BIOS "AC Recovery" on both hosts (do they start after a power cut?).
 - [ ] **Never done for real:** a host rebuild (scenario 3), a PBS rebuild (scenario 6), Immich's database
   restore (P12), Gitea started on restored data (P7).

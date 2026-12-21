@@ -159,7 +159,7 @@ More detail: **[docs/architecture.md](docs/architecture.md)** (design and decisi
 |---|---|---|
 | **skynet** | Dell Precision 5810, 14C/28T, 64 GB ECC, Quadro P2200, 16 TB HDD, 3× 2 TB NVMe | Proxmox VE: media, Gitea, Authentik, CI runners, Ansible, the AI research VM, the Cisco network-lab VM |
 | **little-skynet** | Dell OptiPlex 7050, 16 GB, 4 TB HDD, 2 TB NVMe | Proxmox VE: Portainer, household apps, Immich VM, cloudflared |
-| **pbs** | Toshiba Qosmio (2013), 12 GB, 4 TB USB HDD | Proxmox Backup Server |
+| **pbs** | Toshiba Qosmio (2013), 12 GB, 3 TB USB HDD | Proxmox Backup Server 4 |
 | **pi2 / pi4** | Raspberry Pi 2 / Raspberry Pi 4 + 2 TB SSD | DNS (Pi-hole + Unbound) / critical-data backups |
 | — | 2× JetKVM, ASUS RT-AX1800S | Out-of-band console / router, DHCP, OpenVPN |
 
@@ -297,11 +297,11 @@ Done:
 - [x] PBS backs up its own config
 - [x] The Pi's backup share is writable only by rsync-data's own login
 - [x] AI market-research agent on its own VM: 17 scheduled collectors, market-regime and earnings-surprise views, red-team review, risk panel, scored track record, nightly Claude summaries (batched, cost-capped), a weekly rule-checked and fact-checked report, breaking-news alerts, nightly database dump with a tested restore
+- [x] Proxmox Backup Server 3.4 → 4.2 (Debian 13), with an LVM snapshot to roll back to
 - [x] Cisco Modeling Labs VM for CCNA practice: 34 labs imported, booted and graded through its API, each verified by a test harness
 
 Next:
 
-- [ ] Upgrade Proxmox Backup Server 3.4 → 4 (Debian 13), to match PVE 9 on both hosts
 - [ ] Immich's database to Postgres 19, moved off the virtiofs share onto the VM's disk (needed before Immich v5; plan in [ansible/README.md](ansible/README.md#planned-postgres-19-with-the-database-on-the-vms-own-disk))
 - [ ] More health checks: `patch-guests` runs, the Pi's disk
 - [ ] Remaining host config into Ansible (Samba, fstab options)

@@ -1,6 +1,6 @@
 # Inventory: what exists, where, and how to reach it
 
-Everything you need to find a machine during a recovery. Last checked **2026-12-07**. Lines marked
+Everything you need to find a machine during a recovery. Last checked **2026-12-07**, updated **2026-12-21**. Lines marked
 **CHECK** weren't confirmed when this was written; confirm them the next time you're at the machine.
 
 ## Machines
@@ -9,10 +9,10 @@ Everything you need to find a machine during a recovery. Last checked **2026-12-
 |---|---|---|---|
 | **skynet** (Proxmox VE 9) | 192.168.50.8 | Dell Precision 5810 | JetKVM, or screen + keyboard |
 | **little-skynet** (Proxmox VE 9) | 192.168.50.220 | Dell OptiPlex 7050 | JetKVM, or screen + keyboard |
-| **PBS** (Proxmox Backup Server 3.4) | 192.168.50.76 | Toshiba Qosmio laptop (2013) | Its own screen and keyboard |
+| **PBS** (Proxmox Backup Server 4.2, Debian 13) | 192.168.50.76 | Toshiba Qosmio laptop (2013) | Its own screen and keyboard |
 | **Pi-hole + Unbound** (Pi 2) | 192.168.50.2 | Raspberry Pi 2 | Screen + keyboard, or pull the SD card |
 | **Backup Pi** (Pi 4) | 192.168.50.75 | Raspberry Pi 4 + 2 TB SSD | Screen + keyboard |
-| JetKVM #1 / #2 | 192.168.50.150 / .18 | JetKVM | **CHECK** which one is on which host, and label them |
+| JetKVM #1 / #2 | 192.168.50.150 / .18 | JetKVM | #1 (.150) is on **skynet**, #2 (.18) on **little-skynet** |
 | Router | 192.168.50.1 | ASUS RT-AX1800S | Web UI; DHCP reservations, OpenVPN |
 
 LAN `192.168.50.0/24`. Every address is a DHCP reservation in the router.
@@ -35,8 +35,8 @@ back from PBS. A guest on skynet's `nvme3` survives a dead boot disk.
 | CT 108 | authentik | .151 | Authentik SSO | nvme3 | 3 |
 | CT 109 | gitea-runner | .90 | CI runner (lint, Renovate) | local-lvm | 3 |
 | CT 110 | Ansible | .129 | Ansible control node and its runner, `secrets.yml` | local-lvm | 2 |
-| VM 106 | fred | .57 | AI market-research agent and its database | **CHECK** | 3 |
-| VM ? | cml | .132 | Cisco Modeling Labs | **CHECK** ID and disk | 3 |
+| VM 106 | fred | .57 | AI market-research agent and its database | local-lvm | 3 |
+| VM 104 | cml | .132 | Cisco Modeling Labs | **CHECK** disk | 3 |
 
 ### little-skynet (the critical host)
 
