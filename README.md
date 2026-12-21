@@ -306,6 +306,10 @@ Next:
 - [ ] More health checks: `patch-guests` runs, the Pi's disk
 - [ ] Remaining host config into Ansible (Samba, fstab options)
 - [ ] Convert the four privileged containers to unprivileged
+- [ ] Replace File Browser with [FileBrowser Quantum](https://github.com/gtsteffaniak/filebrowser), deployed from this repo
+  with a pinned image. The files stay where they are (`/mnt/main-drive/cloud-data`, in rsync-data's nightly
+  copies); only File Browser's own database (users, shares, settings) is replaced, so it can start fresh.
+  A chance to move it off privileged CT 100, one of the four above
 
 Learning projects:
 
