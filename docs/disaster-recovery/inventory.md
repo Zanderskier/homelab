@@ -36,7 +36,7 @@ back from PBS. A guest on skynet's `nvme3` survives a dead boot disk.
 | CT 109 | gitea-runner | .90 | CI runner (lint, Renovate) | local-lvm | 3 |
 | CT 110 | Ansible | .129 | Ansible control node and its runner, `secrets.yml` | local-lvm | 2 |
 | VM 106 | fred | .57 | AI market-research agent and its database | local-lvm | 3 |
-| VM 104 | cml | .132 | Cisco Modeling Labs | **CHECK** disk | 3 |
+| VM 104 | cml | .132 | Cisco Modeling Labs | local-lvm, **disk not backed up on purpose** (`backup=0`): rebuild with [P15](procedures.md#p15-rebuild-the-cisco-modeling-labs-vm) | — |
 
 ### little-skynet (the critical host)
 
