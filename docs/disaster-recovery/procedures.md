@@ -155,8 +155,8 @@ Then Uptime Kuma: every monitor in the Backups and Storage groups green.
 
 ## P12. Immich's database
 
-The live database folder (`/mnt/second-drive/immich/postgres`) is **not** in any backup: it changes
-while it's copied. Restore from a dump instead:
+Since 2026-12-21 the database (Postgres 19) lives on the VM's own disk, `/opt/immich/postgres`, so it
+comes back with VM 103's PBS backup (P4). If only the database is broken, restore from a dump:
 - Immich's own nightly dumps: `/mnt/second-drive/immich/library/backups/` (in host-backup and rsync-data).
 - The dumps taken before every upgrade: `/mnt/immich/immich/pre-update-dumps/` on the VM.
 

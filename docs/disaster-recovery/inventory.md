@@ -43,7 +43,7 @@ back from PBS. A guest on skynet's `nvme3` survives a dead boot disk.
 | ID | Name | IP | What | Disk | Tier |
 |---|---|---|---|---|---|
 | CT 101 | portainer | .81 | Vaultwarden, Portainer, Uptime Kuma, Paperless, Mealie, Homepage, Tautulli | local-lvm | **1** |
-| VM 103 | immich | .106 | Immich (photos and DB on `/mnt/second-drive`, shared in by virtiofs `immich-m2`) | local-lvm | **1** |
+| VM 103 | immich | .106 | Immich (photos on `/mnt/second-drive`, shared in by virtiofs `immich-m2`; database on the VM's disk) | local-lvm | **1** |
 | CT 100 | file-browser | .246 | File Browser (`/mnt/main-drive/cloud-data`) | local-lvm | **1** |
 | CT 102 | cloudflared | .27 | The Cloudflare tunnel | local-lvm | 2 |
 | VM 104 | ubuntu-template | — | Template | local-lvm | — |
@@ -66,7 +66,7 @@ boots. `lsblk -o NAME,SIZE,SERIAL,MODEL,UUID,MOUNTPOINTS` shows them.
 | skynet | `/mnt/nvme3` | Samsung 990 PRO 2 TB | Proxmox storage `nvme3`: guest disks, ISOs | PBS (guests) |
 | little-skynet | `/` and `local-lvm` | WD 1 TB NVMe (boot) | Proxmox, every guest | host-backup (config), PBS (guests) |
 | little-skynet | `/mnt/main-drive` | WD Red Plus 4 TB HDD | Vaultwarden, documents, File Browser, app data | rsync-data (USB + Pi) |
-| little-skynet | `/mnt/second-drive` | Samsung 990 PRO 2 TB | Immich photos and database | host-backup `immich` (not the live DB folder), rsync-data |
+| little-skynet | `/mnt/second-drive` | Samsung 990 PRO 2 TB | Immich photos (the database moved to VM 103's disk) | host-backup `immich`, rsync-data |
 | little-skynet | `/mnt/temp-mnt` | Seagate 8 TB USB HDD | **The nightly copy** (rsync-data) | — (it is the backup) |
 | PBS | `/mnt/backups` | WD My Passport 3 TB USB HDD | **Every PBS backup** | Nothing (no off-site copy yet) |
 | Pi 4 | `/mnt/data` | 2 TB SSD | The second nightly copy | — (it is the backup) |

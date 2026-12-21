@@ -168,9 +168,6 @@ Details: [secrets.md](secrets.md).
 
 ## Known trade-offs and next steps
 
-- The Immich database sits on a virtiofs share. Immich recommends local disk, and its Postgres 19
-  image refuses to start on one (tried 2026-12-20). Moving it onto the VM's disk, which also brings it
-  under PBS, is planned: [ansible/README.md](../ansible/README.md#planned-postgres-19-with-the-database-on-the-vms-own-disk).
 - Flat network: VLANs (management, servers, IoT, guest) need a managed switch.
 - Four containers are privileged with full device access (little-skynet CT 100 and 101, skynet
   CT 100 and 102). Converting them to unprivileged is planned. See

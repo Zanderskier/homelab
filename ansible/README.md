@@ -288,10 +288,13 @@ That restore follows Immich's backup-and-restore guide. Then set `immich_version
 too, so the next run doesn't upgrade again, and close or ignore Renovate's PR until the problem is
 fixed upstream.
 
-### Planned: Postgres 19, with the database on the VM's own disk
+### Postgres 19, with the database on the VM's own disk
 
-**Status:** step 1 done 2026-12-21 (the database runs from `/opt/immich/postgres` on the VM's disk,
-still Postgres 14); step 2 switches the image. Immich v4 still supports Postgres 14. Immich plans to
+**Status:** done 2026-12-21. The database runs from `/opt/immich/postgres` on the VM's disk, on
+Postgres 19 with the plain `19-vectorchord1.5.0` image. After the conversion, restart `immich-server`
+once: the upgrade drops the `vchord` extension, and the server only re-creates it and rebuilds the
+search indexes (`clip_index`, `face_index`) when it starts. Left to delete after a quiet week: the 14
+folders (`/opt/immich/postgres/14.bak`, the share's `postgres` and `postgres-pg14-2026-12-20`). Immich plans to
 deprecate Postgres below 18 in v5, so this has to happen before v5.
 
 **Why it isn't a one-line change.** Immich's database folder is on the virtiofs share
