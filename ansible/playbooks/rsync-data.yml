@@ -148,7 +148,7 @@
             label: "{{ item.item.host }}"
 
         - name: Test the pull (lists the source's top folder, copies nothing)
-          ansible.builtin.command: >-
+          ansible.builtin.command: >-  # noqa: command-instead-of-module (synchronize can only copy, not list)
             rsync --list-only
             -e "ssh -i /root/.ssh/rsync-data_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/root/.ssh/rsync-data_known_hosts"
