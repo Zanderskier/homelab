@@ -3,6 +3,23 @@
 Notable changes to the lab, newest first: what changed, how, and what it fixed. Details live in
 the linked pages; small updates (Renovate bumps) are in the Git history.
 
+## 2026-12-20: PBS 3.4 → 4.2
+
+- **Proxmox Backup Server 3.4 → 4.2** (Debian 12 → 13, kernel 6.8 → 7.0), on the same laptop. Right
+  after it, a backup from little-skynet and a read of an older one worked; the first night, every guest
+  and both Proxmox hosts' folders were backed up. How it was done, for the next major upgrade:
+  1. All backups checked from the night before. JetKVM moved onto PBS, its Kuma monitor paused.
+  2. `pbs3to4 --full` until it was clean: `systemd-boot` removed (PBS boots through shim and GRUB, so
+     the package was unused and would break the upgrade), the network card's name pinned by MAC
+     (`/etc/systemd/network/10-pbs-lan.link`) so the new kernel can't rename it.
+  3. Rollback ready: an LVM snapshot of the root volume (`lvcreate -s -L 15G -n pre-pbs4 pbs/root`,
+     using the volume group's free space) plus tar copies of `/boot/efi` and `/etc/proxmox-backup`.
+  4. The datastore in read-only maintenance mode; the apt sources moved to `trixie`; `apt dist-upgrade`
+     in tmux, keeping the current config files; `sshd -t` before the reboot.
+  5. After the reboot: kernel, network, mount and `pbs3to4` checked, maintenance mode off, a backup and
+     a read from little-skynet. The snapshot was kept for one night, then removed.
+- **The old `Backup-control-account@pbs`** (disabled since 2026-12-01) is deleted.
+
 ## 2026-12-06: Docker hosts mask nftables.service
 
 - **qBittorrent was down for a day after the weekly patch run.** apt upgraded `nftables` on arr-stack,
