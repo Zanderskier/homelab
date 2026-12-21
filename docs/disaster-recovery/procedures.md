@@ -179,3 +179,49 @@ CT 102 (little-skynet) runs `cloudflared`. If the apps can't be reached from out
 2. Cloudflare dashboard → Zero Trust → Networks → Tunnels: is the tunnel **Healthy**?
 3. Token lost or leaked: in the same place, refresh the token, then put it in Portainer's
    `TUNNEL_TOKEN1` for the cloudflared stack and in Vaultwarden.
+
+## P15. Rebuild the Cisco Modeling Labs VM
+
+VM 104 `cml` on skynet is **not backed up on purpose**: its disk is set to `backup=0`, so PBS keeps only
+its settings. If skynet's boot SSD (`local-lvm`) dies, or CML breaks, build it again. Nothing else
+depends on it, and the labs aren't lost: the study app (repo `alex/ccna-prep`) holds them and imports
+them again. About 2 hours, most of it the installer. Not tested.
+
+**What it was (built 2026-12-03):** CML-Free 2.11.0, UEFI (OVMF) with Secure Boot keys **off**, CPU
+type `host`, 6 cores, 12 GB fixed (no ballooning), 64 GB on `local-lvm`, VirtIO SCSI single, VirtIO
+network on `vmbr0` with MAC `BC:24:11:0C:4D:01` (the router's DHCP reservation gives it
+**192.168.50.132**), no autostart.
+
+1. **The installers.** Look for them first on skynet: `pvesm list nvme3 --content iso | grep -E 'cml2|refplat'`
+   (`nvme3` survives a dead boot disk). If they're gone: sign in at software.cisco.com with the free
+   Cisco account, open the **CML-Free** downloads, and get the **ISO** zips (not the OVA or package):
+   `cml2_f_2.11.0-4_amd64-4-iso.zip` and `refplat-...-free-iso.zip`. Unzip both (the ISO inside the
+   first is named `cml2_2.11.0-4_amd64-4.iso`) and upload the two ISOs to skynet → `nvme3` → ISO Images.
+2. **Remove what's left of the old VM**, if it still exists and its disk is gone or broken:
+   `qm stop 104; qm destroy 104 --purge`. Don't restore it from PBS: that brings back a VM with no disk.
+3. **Create the VM.** The script `infra/create-cml-vm.sh` in the `ccna-prep` repo (or on the study PC's
+   copy, `c:\git\ccna-study`) checks everything first. On skynet: `bash create-cml-vm.sh` (checks only),
+   then `bash create-cml-vm.sh --yes`. Without the script, the same thing by hand (fill in the two ISO
+   names from step 1):
+
+   ```bash
+   qm create 104 --name cml --ostype l26 --machine q35 --bios ovmf --cpu host --sockets 1 --cores 6 \
+     --memory 12288 --balloon 0 --onboot 0 --scsihw virtio-scsi-single \
+     --efidisk0 local-lvm:1,efitype=4m,pre-enrolled-keys=0 \
+     --scsi0 local-lvm:64,discard=on,ssd=1,iothread=1,backup=0 \
+     --net0 virtio=BC:24:11:0C:4D:01,bridge=vmbr0 \
+     --ide2 nvme3:iso/<cml2_2.11...iso>,media=cdrom --ide0 nvme3:iso/<refplat-...-free.iso>,media=cdrom \
+     --boot 'order=scsi0;ide2'
+   ```
+
+   The CPU needs nested virtualization: `cat /sys/module/kvm_intel/parameters/nested` must say `Y`.
+   Keep the same MAC, or the router gives it a different address.
+4. **Install.** Start VM 104 and open its console. The empty disk fails to boot, so the installer CD
+   starts. It finds the reference platform on the second CD by itself. Options: OpenSSH, PATty and
+   AuthRateLimiter **on**; the **MCP server off** (it would show an AI assistant the labs you're
+   troubleshooting). Choose the admin login and save it in Vaultwarden.
+5. **Check.** https://192.168.50.132 opens and the login works. In the study app: Settings → CML address
+   and login → **Save and test**, then start one lab from the Labs page. To check every lab:
+   `python tools/test_cml_labs.py` in the study app's folder.
+6. Afterwards, `qm set 104 --delete ide0,ide2` removes the CDs, and the inventory's VM 104 line gets the
+   new date.

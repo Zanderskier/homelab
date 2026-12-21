@@ -8,7 +8,7 @@ from this repo only when there is nothing to restore.**
 |---|---|
 | This page | Where to start, the scenarios, what has been tested |
 | [inventory.md](inventory.md) | Every machine, guest, drive, schedule and login: where things are |
-| [procedures.md](procedures.md) | The steps the scenarios use (P1 to P14): restore a guest, get passwords, DNS... |
+| [procedures.md](procedures.md) | The steps the scenarios use (P1 to P15): restore a guest, get passwords, DNS... |
 
 **Keep a copy outside the lab.** This folder is in Gitea, which may be down, and on GitHub
 (https://github.com/Zanderskier/homelab, public). Keep a printed copy of these three pages in the safe
@@ -37,6 +37,7 @@ with the vault export, and reprint it after big changes.
 | Kuma or the phone says a backup job failed, the apps work | The backup path | Scenario 6 if PBS is down, else read the job's log (P11) |
 | The phone is silent but apps don't load | little-skynet (Uptime Kuma runs there) | Scenario 3 for little-skynet |
 | PBS (192.168.50.76:8007) is unreachable | PBS | Scenario 6 |
+| CML (192.168.50.132) is gone or won't boot, after skynet was restored | Its disk isn't backed up | P15 |
 | The house is lost | | Scenario 5 |
 
 ## Recovery order (tiers)
@@ -46,13 +47,14 @@ with the vault export, and reprint it after big changes.
 | 0 | Offline passwords · DNS (Pi-hole, 192.168.50.2) · PBS reachable (192.168.50.76:8007) | Nothing else can be restored without them |
 | 1 | Vaultwarden (little-skynet CT 101) · Immich (little-skynet VM 103) · File Browser (little-skynet CT 100) | Needed the same day. All on little-skynet, so **little-skynet is the critical host** |
 | 2 | Gitea (CT 107) · Ansible (CT 110) · cloudflared (little-skynet CT 102) · Portainer (little-skynet CT 101) | Brings back GitOps, remote access and automation |
-| 3 | Everything else (Plex, *arr, Authentik, Kiwix, runners, the AI agent VM 106, Cisco Modeling Labs) | Can wait days |
+| 3 | Everything else (Plex, *arr, Authentik, Kiwix, runners, the AI agent VM 106) | Can wait days |
+| — | Cisco Modeling Labs (skynet VM 104): not backed up, by choice | Rebuilt from scratch when needed ([P15](procedures.md#p15-rebuild-the-cisco-modeling-labs-vm)) |
 
 ## Where things are backed up
 
 | What | Where | How to get it back |
 |---|---|---|
-| Every running guest's disk (checked 2026-11-30; skynet's VM 104 (CML) and VM 106 confirmed 2026-12-21) | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
+| Every running guest's disk (checked 2026-11-30; skynet's VM 104 (CML) and VM 106 confirmed 2026-12-21, except CML's disk, left out on purpose: rebuild it with [P15](procedures.md#p15-rebuild-the-cisco-modeling-labs-vm)) | PBS, nightly (little-skynet 03:00, skynet 03:30), namespace per host | Proxmox UI → storage `PBS` → Backups → Restore |
 | Bind-mounted data (`/mnt/nvme1`, `/mnt/nvme0`, `/mnt/second-drive`) | PBS namespace `hosts`, `host/<host>`, nightly | `proxmox-backup-client restore`, see [ansible/README.md](../../ansible/README.md#host-folder-backups-host-backup) |
 | Host config (`/etc`, `/etc/pve`, `/root`, crontabs) | Same snapshot: `etc`, `pve`, `root`, `crontabs` archives | Same. Single files: PBS UI → snapshot → archive → Download |
 | Vaultwarden, documents, photos (little-skynet) | `/mnt/temp-mnt` (USB, ext4) and the Pi 4 (CIFS), 01:00 nightly | Copy back with rsync. **Use the USB copy first**: the Pi copy loses Linux owners |
@@ -333,9 +335,8 @@ from**. Vaultwarden, photos and documents still have the USB and Pi copies. **No
 **PBS's boot disk died, the backup drive is fine:**
 
 1. Install the **same major version** (PBS 4 since 2026-12-20) with the same hostname and IP
-   (192.168.50.76), without the backup drive connected. The installer on the JetKVMs and the USB stick
-   is still **3.4**: see Known gaps. A 3.4 install also works: upgrade it to 4 before step 4, as in
-   the [changelog](../changelog.md#2026-12-20-pbs-34--42).
+   (192.168.50.76), without the backup drive connected. The PBS 4 ISO is on both JetKVMs. With only a
+   3.4 installer, upgrade it to 4 before step 4, as in the [changelog](../changelog.md#2026-12-20-pbs-34--42).
 2. Connect it and mount it at `/mnt/backups` by UUID, with `nofail`. **Never format it.**
 3. UI → Add Datastore: name `pbs-external-wd`, path `/mnt/backups`, Advanced → **Reuse existing
    datastore**.
@@ -416,10 +417,9 @@ unreachable apps means start with little-skynet.
 - [ ] **Not backed up at all:** Pi-hole's settings (Teleporter export), the router's settings (ASUS →
   Administration → Restore/Save/Upload Setting), the Pis' SD cards, the JetKVMs' settings. Save the first
   two into Vaultwarden as attachments.
-- [x] VM 106 and the Cisco Modeling Labs VM (104) are in skynet's backup job (2026-12-21).
+- [x] VM 106 and the Cisco Modeling Labs VM (104) are in skynet's backup job (2026-12-21). CML's disk
+  is left out on purpose (`backup=0`, the loss is accepted): [P15](procedures.md#p15-rebuild-the-cisco-modeling-labs-vm) rebuilds it.
 - [x] JetKVM .150 is on skynet, .18 on little-skynet. Put a label on each.
-- [ ] **The PBS installer is 3.4, PBS is 4.** Download the PBS 4 ISO, check its SHA256, and put it on
-  both JetKVMs and the USB stick.
 - [ ] **CHECK:** BIOS "AC Recovery" on both hosts (do they start after a power cut?).
 - [ ] **Never done for real:** a host rebuild (scenario 3), a PBS rebuild (scenario 6), Immich's database
   restore (P12), Gitea started on restored data (P7).
