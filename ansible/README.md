@@ -290,7 +290,8 @@ fixed upstream.
 
 ### Planned: Postgres 19, with the database on the VM's own disk
 
-**Status:** planned, not done. Immich v4 runs on Postgres 14, which v4 still supports. Immich plans to
+**Status:** step 1 done 2026-12-21 (the database runs from `/opt/immich/postgres` on the VM's disk,
+still Postgres 14); step 2 switches the image. Immich v4 still supports Postgres 14. Immich plans to
 deprecate Postgres below 18 in v5, so this has to happen before v5.
 
 **Why it isn't a one-line change.** Immich's database folder is on the virtiofs share
