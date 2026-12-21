@@ -524,6 +524,9 @@ for each job in host_vars (file-browser-data, immich_backup):
     rsync --delete to each destination that is really mounted
         changed and deleted files go to <dest>/_versions/<name>/<date>/ (kept 30 days)
 vaultwarden_backup: sqlite3 .backup of the live database + integrity check, then the same copy
+for each remote job (audiobookshelf), to its own destinations only:
+    pulled from the other host over SSH; it must answer and have its usual folder (audiobooks)
+    rsync --delete, same _versions
 ```
 
 - **What and where:** `rsync_data_*` in `inventory/host_vars/little-skynet.yml`.
@@ -540,6 +543,23 @@ vaultwarden_backup: sqlite3 .backup of the live database + integrity check, then
   `/ansible_config/secrets.yml` (without the `?query`), installed as `/etc/rsync-data.env` (0600).
   If Kuma can't be reached, the run logs a warning and its own result is unchanged.
 - **Restore from the USB copy first.** The Pi's SMB share stores no Linux owners or symlinks.
+- **Audiobooks (`audiobookshelf`), USB disk only.** skynet's `/mnt/media/audio-book-shelf` (~700 GB:
+  the books, Audiobookshelf's `config` and `metadata`, without its cache and logs) goes to
+  `/mnt/temp-mnt/audiobookshelf`, never to the Pi. It's a choice: the books can be downloaded again,
+  and they'd fill most of the Pi. The rest of `/mnt/media` (movies, TV) is still not copied.
+  - little-skynet pulls with its own key, `/root/.ssh/rsync-data_ed25519`. On skynet that key belongs
+    to `media-backup`, a system account with no password, in group `smbshare` (it reads the library
+    the same way Audiobookshelf does). Its `authorized_keys` line is
+    `restrict,from="192.168.50.220",command="/usr/bin/rrsync -ro /mnt/media/audio-book-shelf"`: from
+    little-skynet only, read-only rsync of that one folder, nothing else (no shell, no forwarding).
+  - skynet's host key is read from skynet itself and pinned in `/root/.ssh/rsync-data_known_hosts`.
+  - The playbook makes all of this (`rsync_data_remote_jobs` in little-skynet's host_vars) and tests
+    the pull before installing the script. Check mode skips that part.
+  - **Restore:** the copy keeps the owner `1000` (`alex`) and group `1001` (`smbshare`), so alex can
+    send it back. From the laptop, `ssh -A alex@192.168.50.220`, then
+    `rsync -a /mnt/temp-mnt/audiobookshelf/ alex@192.168.50.8:/mnt/media/audio-book-shelf/`.
+    Single books: copy them from the read-only `Little-skynet-backup` share in Windows. Then scan the
+    library in Audiobookshelf.
 - **History:** this was the hand-made `/root/rsync-data.sh` with a cron line. The playbook removed
   the cron line and renamed the script to `/root/rsync-data.sh.retired`.
 

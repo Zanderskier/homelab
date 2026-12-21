@@ -1,7 +1,8 @@
 ---
-# Installs the nightly copies of critical data (Vaultwarden, documents, Immich photos) to extra
-# disks, on a Proxmox host. These are copies besides Proxmox Backup Server, on other disks: a plain
-# folder you can browse, and the first thing to restore from if PBS is gone.
+# Installs the nightly copies of critical data (Vaultwarden, documents, Immich photos, and
+# skynet's audiobooks to the USB disk only) to extra disks, on a Proxmox host. These are copies
+# besides Proxmox Backup Server, on other disks: a plain folder you can browse, and the first thing
+# to restore from if PBS is gone.
 #   /usr/local/sbin/rsync-data      the script (checks mounts, snapshots Vaultwarden, copies)
 #   rsync-data.service + .timer     runs it daily at rsync_data_time
 # What to copy and where: inventory/host_vars/<host>.yml (rsync_data_*).
@@ -33,6 +34,133 @@
       ansible.builtin.apt:
         name: [rsync, sqlite3]
         state: present
+
+    # Remote jobs (rsync_data_remote_jobs): this host pulls with its own key. On the source host the
+    # key belongs to a reader account that can only run rrsync -ro (read-only rsync) on one folder,
+    # and only from this host's address. Check mode can't create the key, so it skips this part.
+    - name: Remote sources (reader account there, key and pinned host key here)
+      when:
+        - rsync_data_remote_jobs is defined
+        - not ansible_check_mode
+      block:
+        - name: Make root's .ssh folder
+          ansible.builtin.file:
+            path: /root/.ssh
+            state: directory
+            owner: root
+            group: root
+            mode: "0700"
+
+        - name: Make this host's pull key (once; the private key never leaves this host)
+          ansible.builtin.command: >-
+            ssh-keygen -q -t ed25519 -N "" -C "rsync-data@{{ inventory_hostname }}"
+            -f /root/.ssh/rsync-data_ed25519
+          args:
+            creates: /root/.ssh/rsync-data_ed25519
+
+        - name: Read the public key
+          ansible.builtin.slurp:
+            src: /root/.ssh/rsync-data_ed25519.pub
+          register: pull_key
+
+        - name: Install rsync on the source host
+          ansible.builtin.apt:
+            name: rsync
+            state: present
+          delegate_to: "{{ item.host }}"
+          loop: "{{ rsync_data_remote_jobs }}"
+          loop_control:
+            label: "{{ item.host }}"
+
+        - name: Check rrsync is there (it comes with Debian's rsync)
+          ansible.builtin.stat:
+            path: /usr/bin/rrsync
+          register: rrsync
+          delegate_to: "{{ item.host }}"
+          loop: "{{ rsync_data_remote_jobs }}"
+          loop_control:
+            label: "{{ item.host }}"
+
+        - name: Stop if rrsync is missing
+          ansible.builtin.assert:
+            that: item.stat.exists
+            fail_msg: /usr/bin/rrsync is missing on {{ item.item.host }}. Install rsync there.
+            quiet: true
+          loop: "{{ rrsync.results }}"
+          loop_control:
+            label: "{{ item.item.host }}"
+
+        - name: Check the reader's group exists on the source host
+          ansible.builtin.getent:
+            database: group
+            key: "{{ item.group }}"
+          delegate_to: "{{ item.host }}"
+          loop: "{{ rsync_data_remote_jobs }}"
+          loop_control:
+            label: "{{ item.host }}: {{ item.group }}"
+
+        - name: Make the reader account on the source host (no password, reads as the group)
+          ansible.builtin.user:
+            name: "{{ item.user }}"
+            comment: rsync-data reader (read-only, from {{ inventory_hostname }})
+            system: true
+            shell: /bin/sh          # sshd runs the forced command through the login shell
+            home: /var/lib/{{ item.user }}
+            create_home: true
+            groups: "{{ item.group }}"
+            append: true
+            password: "!"           # locked: key login only
+          delegate_to: "{{ item.host }}"
+          loop: "{{ rsync_data_remote_jobs }}"
+          loop_control:
+            label: "{{ item.host }}: {{ item.user }}"
+
+        - name: Let this host's key run only read-only rsync of the folder, only from this host
+          ansible.posix.authorized_key:
+            user: "{{ item.user }}"
+            key: "{{ pull_key.content | b64decode | trim }}"
+            key_options: >-
+              restrict,from="{{ ansible_host }}",command="/usr/bin/rrsync -ro {{ item.src }}"
+            exclusive: true
+          delegate_to: "{{ item.host }}"
+          loop: "{{ rsync_data_remote_jobs }}"
+          loop_control:
+            label: "{{ item.host }}: {{ item.src }}"
+
+        - name: Read the source host's SSH host key (from the host itself, not over the network)
+          ansible.builtin.slurp:
+            src: /etc/ssh/ssh_host_ed25519_key.pub
+          register: host_keys
+          delegate_to: "{{ item.host }}"
+          loop: "{{ rsync_data_remote_jobs }}"
+          loop_control:
+            label: "{{ item.host }}"
+
+        - name: Pin it, so the pull refuses any other machine at that address
+          ansible.builtin.known_hosts:
+            path: /root/.ssh/rsync-data_known_hosts
+            name: "{{ hostvars[item.item.host].ansible_host }}"
+            key: >-
+              {{ hostvars[item.item.host].ansible_host }}
+              {{ (item.content | b64decode).split()[:2] | join(' ') }}
+          loop: "{{ host_keys.results }}"
+          loop_control:
+            label: "{{ item.item.host }}"
+
+        - name: Test the pull (lists the source's top folder, copies nothing)
+          ansible.builtin.command: >-  # noqa: command-instead-of-module (synchronize can only copy, not list)
+            rsync --list-only
+            -e "ssh -i /root/.ssh/rsync-data_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/root/.ssh/rsync-data_known_hosts"
+            {{ item.user }}@{{ hostvars[item.host].ansible_host }}:./
+          register: pull_test
+          changed_when: false
+          failed_when: >-
+            pull_test.rc != 0 or
+            item.require not in (pull_test.stdout_lines | map('split') | map('last') | list)
+          loop: "{{ rsync_data_remote_jobs }}"
+          loop_control:
+            label: "{{ item.host }}:{{ item.src }}"
 
     - name: Install the settings file (root only, holds the Kuma push URL)
       ansible.builtin.template:

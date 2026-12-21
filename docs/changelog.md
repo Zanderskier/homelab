@@ -3,6 +3,19 @@
 Notable changes to the lab, newest first: what changed, how, and what it fixed. Details live in
 the linked pages; small updates (Renovate bumps) are in the Git history.
 
+## 2026-12-21: audiobooks in the nightly copy (USB disk only)
+
+- **skynet's audiobooks are copied every night** to little-skynet's USB disk
+  (`/mnt/temp-mnt/audiobookshelf`), by `rsync-data`, with the same 30 days of `_versions`. Not to the
+  Pi: the books can be downloaded again and are ~700 GB. Movies and TV are still not copied.
+- **How it pulls:** a key on little-skynet, and on skynet a passwordless `media-backup` account whose
+  key only runs read-only rsync (`rrsync -ro`) of that one folder, only from little-skynet.
+  See [ansible/README.md](../ansible/README.md#critical-data-copies-rsync-data).
+- **Why now:** the USB disk held an old, hand-made copy of the library (`audio-book-shelf`, 910 GB,
+  last changed in April) and of the *arr settings (`arr-stack`, July), outside any job. Before they
+  were deleted, a book-by-book comparison found three books that only that copy had in playable
+  form. They were copied back to skynet (checksums matched), then both old folders were deleted.
+
 ## 2026-12-20: PBS 3.4 → 4.2
 
 - **Proxmox Backup Server 3.4 → 4.2** (Debian 12 → 13, kernel 6.8 → 7.0), on the same laptop. Right

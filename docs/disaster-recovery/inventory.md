@@ -59,7 +59,7 @@ boots. `lsblk -o NAME,SIZE,SERIAL,MODEL,UUID,MOUNTPOINTS` shows them.
 | Host | Folder | Drive | Holds | Backed up by |
 |---|---|---|---|---|
 | skynet | `/` and `local-lvm` | WD 2 TB SATA SSD (boot) | Proxmox, guests on local-lvm | host-backup (config), PBS (guests) |
-| skynet | `/mnt/media` | Seagate 16 TB HDD | Movies, TV, *arr configs | **Nothing** (accepted risk) |
+| skynet | `/mnt/media` | Seagate 16 TB HDD | Movies, TV, audiobooks, *arr configs | Audiobooks only: rsync-data to little-skynet's USB disk. The rest: **nothing** (accepted risk) |
 | skynet | `/mnt/nvme0` | Samsung 990 PRO 2 TB | Kiwix library | host-backup `nvme0` |
 | skynet | `/mnt/nvme1` | Samsung 990 PRO 2 TB | Gitea, DB dumps | host-backup `nvme1` |
 | skynet | `/mnt/nvme2` | Toshiba 256 GB NVMe | Empty: scratch space for restore tests | — |
@@ -75,7 +75,7 @@ boots. `lsblk -o NAME,SIZE,SERIAL,MODEL,UUID,MOUNTPOINTS` shows them.
 
 | Time | What | Where it shows a failure |
 |---|---|---|
-| 01:00 | `rsync-data`: Vaultwarden, documents, photos → USB disk and Pi 4 | Kuma `rsync-data (little-skynet)` |
+| 01:00 | `rsync-data`: Vaultwarden, documents, photos → USB disk and Pi 4; skynet's audiobooks → USB disk only | Kuma `rsync-data (little-skynet)` |
 | 02:15 | `host-backup` on PBS: PBS's own config | Kuma `host-backup (PBS)` |
 | 02:30 | `host-backup` on skynet: `/mnt/nvme0`, `/mnt/nvme1`, config, Gitea DB dump | Kuma `host-backup (skynet)` |
 | 02:40 | VM 106's database dump | Kuma `db_backup` |
