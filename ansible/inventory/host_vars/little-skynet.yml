@@ -40,6 +40,24 @@ rsync_data_vaultwarden:           # SQLite: copied with sqlite3 .backup and inte
   mount: /mnt/main-drive
   src: /mnt/main-drive/vaultwarden
 
+# Copies pulled from another host over SSH, run after everything above. On that host the playbook
+# makes a reader account whose key works only for rrsync -ro (read-only rsync) on src, and only
+# from this host. Each job goes only to its own dests.
+rsync_data_remote_jobs:
+  - name: audiobookshelf          # folder on each destination
+    comment: Audiobookshelf's books and settings, from skynet
+    host: skynet                  # inventory name
+    user: media-backup            # the reader account on that host
+    group: smbshare               # it reads the library as this group (folders 2775/2770, files 664)
+    src: /mnt/media/audio-book-shelf
+    require: audiobooks           # must be in src, or the job is skipped: an unmounted /mnt/media is empty
+    dests:
+      - /mnt/temp-mnt             # the USB disk only, by choice: the books can be downloaded again,
+                                  # and at ~700 GB they'd fill most of the Pi's free space
+    exclude:
+      - /metadata/cache/          # rebuilt by Audiobookshelf on its own
+      - /metadata/logs/
+
 # Health checks (playbooks/health-check.yml), explained in skynet.yml
 health_checks:
   - name: storage_little_skynet

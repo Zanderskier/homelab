@@ -58,11 +58,11 @@ dest_ok() {     # <folder>
     mountpoint -q "$1" && findmnt -n -o FSTYPE "$1" | grep -qvx autofs
 }
 
-# Copy one source to every destination.
-sync_to_all() {   # <name> <source folder> [extra rsync options...]
-    local name=$1 src=$2 root rc
-    shift 2
-    for root in "${DESTS[@]}"; do
+# Copy one source to the given destinations (folders without spaces).
+sync_to() {   # <name> <source folder> <destinations, space-separated> [extra rsync options...]
+    local name=$1 src=$2 roots=$3 root rc
+    shift 3
+    for root in $roots; do
         if ! dest_ok "$root"; then
             fail "$root is not mounted, skipped $name"
             continue
@@ -79,6 +79,28 @@ sync_to_all() {   # <name> <source folder> [extra rsync options...]
         esac
     done
 }
+
+# Copy one source to every destination.
+sync_to_all() {   # <name> <source folder> [extra rsync options...]
+    local name=$1 src=$2
+    shift 2
+    sync_to "$name" "$src" "${DESTS[*]}" "$@"
+}
+{% if rsync_data_remote_jobs is defined %}
+
+# Pulls from other hosts. The key works there only for read-only rsync of one folder, and the
+# host key is pinned (the playbook copied it from the host itself).
+REMOTE_SSH="ssh -i /root/.ssh/rsync-data_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/root/.ssh/rsync-data_known_hosts -o ConnectTimeout=20 -o ServerAliveInterval=30"
+
+# A remote source must answer and hold the folder it always has (same reason as check_src).
+check_remote_src() {   # <user@host> <folder that must be there>
+    local listing    # read it whole first: with pipefail, grep -q stopping early could fail the pipe
+    listing=$(rsync --list-only -e "$REMOTE_SSH" "$1:./" 2>&1) \
+        || { fail "$1: could not list the source: ${listing##*$'\n'}"; return 1; }
+    awk '{print $NF}' <<<"$listing" | grep -qx -- "$2" \
+        || { fail "$1: no $2 folder in the source (is the drive mounted there?)"; return 1; }
+}
+{% endif %}
 
 log "=== start${DRY:+ (dry run)} ==="
 
@@ -109,6 +131,15 @@ elif check_src "{{ vw.mount }}" "{{ vw.src }}"; then
 fi
 
 {% endif %}
+{% for j in rsync_data_remote_jobs | default([]) %}
+{% set remote = j.user ~ '@' ~ hostvars[j.host].ansible_host %}
+# {{ rsync_data_jobs | length + (1 if rsync_data_vaultwarden is defined else 0) + loop.index }}. {{ j.name }}{{ (': ' ~ j.comment) if j.comment is defined else '' }} ({{ j.host }}:{{ j.src }}, to {{ j.dests | join(' and ') }} only)
+if check_remote_src "{{ remote }}" "{{ j.require }}"; then
+    sync_to {{ j.name }} "{{ remote }}:." "{{ j.dests | join(' ') }}" -e "$REMOTE_SSH" --numeric-ids --timeout=600{% for e in j.exclude | default([]) %} --exclude='{{ e }}'{% endfor %}
+
+fi
+
+{% endfor %}
 # Last: drop old versions (dated folders only)
 if [ "${DRY:-0}" != 1 ]; then
     for root in "${DESTS[@]}"; do

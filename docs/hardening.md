@@ -114,7 +114,8 @@ by its container's mapped root (`100000`).
 
 ## little-skynet: the backup disk is independent
 
-`/mnt/temp-mnt` (8 TB USB) holds the nightly copy of Vaultwarden, photos and documents. A backup
+`/mnt/temp-mnt` (8 TB USB) holds the nightly copy of Vaultwarden, photos and documents, and of
+skynet's audiobooks. A backup
 that production can write to isn't a backup: ransomware on the PC, or a bad container, could
 encrypt or delete it, `_versions` folders included.
 
@@ -122,7 +123,11 @@ encrypt or delete it, `_versions` folders included.
   from Windows.
 - **No container mounts it.** CT 101 had it as `mp1`, unused, and it's removed.
 - **Only root's rsync writes to it:** `/mnt/temp-mnt` is `root:root 755`, nothing world-writable.
-- **No network rsync.** Until 2026-11-30 an rsync daemon (port 873, as root, writable, one password)
+- **One pull, read-only at the source.** Since 2026-12-21 rsync-data also copies skynet's audiobooks
+  here. little-skynet pulls them over SSH: on skynet the key may only run `rrsync -ro` on
+  `/mnt/media/audio-book-shelf`, only from little-skynet, as the passwordless `media-backup`
+  account. skynet can't write to this disk, and the key can't change anything on skynet.
+- **No network rsync daemon.** Until 2026-11-30 an rsync daemon (port 873, as root, writable, one password)
   was open to the LAN, with a module pointing at a folder on this disk. The folder no longer existed and
   its log's newest entries show no transfers. The service is disabled and its config retired. rsync-data
   needs only the rsync program. Check: `ss -tlnp | grep ':873'` prints nothing.

@@ -64,7 +64,8 @@ with the vault export, and reprint it after big changes.
 | PBS's own config (`/etc/proxmox-backup`) | PBS namespace `hosts`, `host/proxmox-backup`, nightly | Scenario 6 |
 | The AI agent's database (VM 106) | Its own nightly dump in `/srv/financial-advisor-ai/backups`, carried by VM 106's PBS backup | [ansible/README.md](../../ansible/README.md#financial-advisor-ai-financial-advisor) |
 | Pi-hole's settings, the router's settings, the Pis' SD cards | **Not backed up** (see the gaps at the end) | Rebuild by hand |
-| `/mnt/media` (movies, TV) | **Not backed up** (accepted risk) | Re-download |
+| Audiobooks (skynet `/mnt/media/audio-book-shelf`, with Audiobookshelf's settings) | `/mnt/temp-mnt/audiobookshelf` on little-skynet (USB, ext4) only, 01:00 nightly. Not on the Pi, by choice | Copy back with rsync ([ansible/README.md](../../ansible/README.md#critical-data-copies-rsync-data)) |
+| The rest of `/mnt/media` (movies, TV) | **Not backed up** (accepted risk) | Re-download |
 
 ## Restoring files from host-backup
 
