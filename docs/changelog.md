@@ -10,6 +10,8 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
   might not have started. `rsync-data` now takes a `pg_dumpall` of each first, checks it's complete,
   keeps the newest 7, and copies them with everything else. Restore steps:
   [P16](disaster-recovery/procedures.md#p16-put-paperlesss-or-mealies-database-back-from-a-dump).
+- **Mealie's dump is off for now:** the first dry run showed Mealie isn't running. It will be set up from
+  scratch, and its dump turned on then (`rsync_data_db_dumps` in little-skynet's host_vars).
 - **Rollback steps corrected.** Immich's still moved the old database folder on the share, so the dump
   would have been loaded over the live database. For Paperless, Mealie and Vaultwarden, the docs said to
   restore the container from PBS, which doesn't hold their data ([ci-cd.md](ci-cd.md#rolling-back)).

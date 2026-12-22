@@ -229,8 +229,9 @@ network on `vmbr0` with MAC `BC:24:11:0C:4D:01` (the router's DHCP reservation g
 ## P16. Put Paperless's or Mealie's database back from a dump
 
 When the database is broken, or an update has to be undone (revert the update first and let Portainer
-redeploy, [ci-cd.md](../ci-cd.md#rolling-back)). `rsync-data` dumps both databases at 01:00; anything
-saved after the dump is lost. Not tested.
+redeploy, [ci-cd.md](../ci-cd.md#rolling-back)). `rsync-data` dumps the database at 01:00; anything
+saved after the dump is lost. Not tested. (Mealie is stopped since before 2026-12-22 and has no dumps
+until it's set up again and turned on in `rsync_data_db_dumps`.)
 
 - The newest 7 of each: `/mnt/main-drive/db-dumps/` on little-skynet.
 - Copies: `/mnt/temp-mnt/file-browser-data/db-dumps/` (USB) and `/mnt/data-backup/file-browser-data/db-dumps/`
