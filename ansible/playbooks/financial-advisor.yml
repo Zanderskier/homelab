@@ -3,9 +3,11 @@
 #   /opt/financial-advisor-ai/app           the app (gitea alex/financial-advisor-ai) at advisor_version
 #   /etc/financial-advisor-ai/advisor.env   database password, SEC contact ... (0640, root:advisor)
 #   /usr/local/bin/advisor                  runs any app command as the right user with that env:
+#                                           sudo advisor collect rss | sudo advisor migrate
 #   ~alex/advisor                           an easy menu: reports, account, trades, health
 #   advisor-db-backup.timer                 nightly pg_dump (02:40) into /srv/financial-advisor-ai/backups
-#                                           sudo advisor collect rss | sudo advisor migrate
+#   advisor-disk.timer                      disk space check every 30 min (Kuma "disk", red at 80%)
+#   advisor-image-prune.timer               monthly removal of Docker images no container uses
 #   advisor-collect@<name>.service + .timer one per collector, schedules in host_vars
 #   advisor-job@<name>.service + .timer     longer jobs (memory: Claude reads the day's items)
 # The database itself is the Portainer stack stacks/skynet/financial-advisor-ai.
@@ -285,6 +287,45 @@
         state: started
         daemon_reload: true
       when: not ansible_check_mode
+
+    # Disk housekeeping: an early warning in Kuma before the disk fills (a full disk stops Postgres
+    # and every collector at once), and the monthly removal of old Docker images.
+    - name: Disk space check script (root)
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/advisor-disk.sh.j2"
+        dest: /usr/local/sbin/advisor-disk
+        owner: root
+        group: root
+        mode: "0750"
+        validate: bash -n %s
+
+    - name: Disk check and image cleanup services and timers
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/financial-advisor/{{ item }}.j2"
+        dest: /etc/systemd/system/{{ item }}
+        mode: "0644"
+      loop: [advisor-disk.service, advisor-disk.timer, advisor-image-prune.service, advisor-image-prune.timer]
+
+    - name: Turn on the disk check and the monthly image cleanup
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+      loop: [advisor-disk.timer, advisor-image-prune.timer]
+      when: not ansible_check_mode
+
+    - name: Disk space now
+      ansible.builtin.command: /usr/local/sbin/advisor-disk
+      register: disk_now
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+
+    - name: Disk
+      ansible.builtin.debug:
+        msg: "{{ disk_now.stdout_lines }}"
+      when: disk_now is not skipped
 
     - name: Dashboard service (behind Authentik; see the README)
       ansible.builtin.template:

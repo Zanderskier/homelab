@@ -2,18 +2,37 @@
 # {{ ansible_managed }}
 # Nightly logical backup of the Financial Advisor AI database (the year of memory, the ledger).
 # Runs as root before the 03:30 Proxmox backup, so every PBS backup of VM 106 also carries a clean,
-# consistent dump. Keeps {{ advisor_db_backup_keep }} days in {{ advisor_db_backup_dir }}.
+# consistent dump. Keeps the newest {{ advisor_db_backup_daily }} dumps plus the newest one of each of
+# the {{ advisor_db_backup_weekly }} weeks before them, in {{ advisor_db_backup_dir }}.
 #
 # Restore (on the VM, as root), into the running container:
 #   docker exec -i advisor-db pg_restore -U advisor -d advisor --clean --if-exists < /srv/.../advisor-YYYY-MM-DD.dump
 set -euo pipefail
 
 DIR={{ advisor_db_backup_dir }}
-KEEP={{ advisor_db_backup_keep }}
+DAILY={{ advisor_db_backup_daily }}
+WEEKLY={{ advisor_db_backup_weekly }}
 OUT="$DIR/advisor-$(date +%F).dump"
 
 mkdir -p "$DIR"
 chmod 700 "$DIR"
+
+# A half-written dump never stays behind (a failed dump on a nearly full disk would fill it).
+trap 'rm -f "$OUT.tmp"' EXIT
+
+# Room for the dump: at least twice the last one (and 512 MB), or stop before writing anything.
+# Older dumps are never deleted to make room: they're the ones a restore may need.
+need=$((512 * 1024 * 1024))
+last=$(ls -1t "$DIR"/advisor-*.dump 2>/dev/null | head -1 || true)
+if [ -n "$last" ]; then
+    size=$(stat -c %s "$last")
+    [ $((size * 2)) -gt "$need" ] && need=$((size * 2))
+fi
+free=$(df --output=avail -B1 "$DIR" | tail -1 | tr -d ' ')
+if [ "$free" -lt "$need" ]; then
+    echo "RESULT: FAILED: only $((free / 1048576)) MB free in $DIR, a dump needs about $((need / 1048576)) MB; the older dumps are kept. Grow the disk (README, Disk space)."
+    exit 1
+fi
 
 # -Fc: compressed custom format, restorable table by table with pg_restore.
 docker exec advisor-db pg_dump -U advisor -d advisor -Fc > "$OUT.tmp"
@@ -22,13 +41,29 @@ docker exec advisor-db pg_dump -U advisor -d advisor -Fc > "$OUT.tmp"
 objects=$(docker exec -i advisor-db pg_restore -l < "$OUT.tmp" | grep -c ' TABLE DATA ' || true)
 if [ "$objects" -lt 10 ]; then
     echo "RESULT: FAILED: the dump lists only $objects tables; keeping yesterday's"
-    rm -f "$OUT.tmp"
     exit 1
 fi
 mv "$OUT.tmp" "$OUT"
 chmod 600 "$OUT"
 
-# Keep the newest $KEEP dumps.
-ls -1t "$DIR"/advisor-*.dump | tail -n +$((KEEP + 1)) | xargs -r rm -f
+# Rotation. File names sort by date, newest first. The newest $DAILY are kept; of the older ones,
+# the newest dump of each ISO week not already covered is kept, for up to $WEEKLY weeks.
+mapfile -t dumps < <(ls -1 "$DIR"/advisor-*.dump | sort -r)
+covered=" "
+weeks=0
+for i in "${!dumps[@]}"; do
+    f=${dumps[$i]}
+    day=$(basename "$f" .dump)
+    week=$(date -d "${day#advisor-}" +%G-W%V)
+    if [ "$i" -lt "$DAILY" ]; then
+        covered="$covered$week "
+    elif [ "$weeks" -lt "$WEEKLY" ] && [[ "$covered" != *" $week "* ]]; then
+        covered="$covered$week "
+        weeks=$((weeks + 1))
+    else
+        rm -f "$f"
+    fi
+done
 
-echo "RESULT: OK. $OUT ($(du -h "$OUT" | cut -f1), $objects tables); $(ls -1 "$DIR"/advisor-*.dump | wc -l) dumps kept"
+kept=$(ls -1 "$DIR"/advisor-*.dump | wc -l)
+echo "RESULT: OK. $OUT ($(du -h "$OUT" | cut -f1), $objects tables); $kept dumps kept ($(du -sh "$DIR" | cut -f1)), $((free / 1073741824)) GB was free"

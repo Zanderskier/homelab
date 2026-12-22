@@ -1,0 +1,25 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Disk space check for VM 106 (advisor-disk.timer, {{ advisor_disk_check_time }}). Exits 1 when / or
+# /srv is {{ advisor_disk_warn_pct }}% full or more (space or inodes), so the Kuma push monitor "disk"
+# turns red months before a full disk would stop Postgres, the collectors and the nightly dump.
+# /srv (the database and its dumps) is on / today; it's listed in case it ever gets its own disk.
+set -euo pipefail
+
+WARN={{ advisor_disk_warn_pct }}
+bad=0
+while read -r target pcent ipcent avail size; do
+    pcent=${pcent%\%}
+    ipcent=${ipcent%\%}
+    [ "$ipcent" = "-" ] && ipcent=0
+    echo "$target: ${pcent}% full (${avail} free of ${size}), inodes ${ipcent}%"
+    if [ "$pcent" -ge "$WARN" ] || [ "$ipcent" -ge "$WARN" ]; then
+        bad=1
+    fi
+done < <(df -BG --output=target,pcent,ipcent,avail,size / /srv | tail -n +2 | sort -u)
+
+if [ "$bad" -eq 1 ]; then
+    echo "RESULT: FAILED: a disk is ${WARN}% full or more. Find what grew (sudo du -xh / --max-depth=2 | sort -h | tail), then grow the disk (homelab ansible/README.md, Disk space)."
+    exit 1
+fi
+echo "RESULT: OK (warning at ${WARN}%)"

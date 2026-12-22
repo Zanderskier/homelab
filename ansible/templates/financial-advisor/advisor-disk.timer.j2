@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Financial Advisor AI disk space check ({{ advisor_disk_check_time }})
+
+[Timer]
+OnCalendar={{ advisor_disk_check_time }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -623,7 +623,9 @@ VM 106 (`financial-advisor-ai`, .57) runs the market-research agent from the app
 /etc/financial-advisor-ai/advisor.env      database password, SEC contact (0640, root:advisor)
 /usr/local/bin/advisor                     any app command as the advisor user: sudo advisor collect rss
 ~alex/advisor                              an easy menu (./advisor): reports, account, trades, health
-advisor-db-backup.timer                    nightly pg_dump 02:40, 14 kept in /srv/financial-advisor-ai/backups
+advisor-db-backup.timer                    nightly pg_dump 02:40 into /srv/financial-advisor-ai/backups (7 nightly + 4 weekly kept)
+advisor-disk.timer                         disk space check every 30 min (Kuma "disk", red at 80% full)
+advisor-image-prune.timer                  monthly removal of Docker images no container uses (1st, 04:15)
 advisor-collect@<name>.service + .timer    one per collector; schedules in advisor_collectors
 advisor-job@<name>.service + .timer        longer jobs in advisor_jobs (memory 21:45, analyze Sun 09:00 with retries at 13:00 and 17:00, sentinel every 15 min)
 ```
@@ -646,7 +648,7 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
 
 - **Alerts:** after every run, `advisor-push` reports to that collector's Kuma push monitor: `up`, or
   `down` with the journal command to read. Heartbeats to set in Kuma: rss 4 h, sec 13 h,
-  congress, congress_gov, gdelt, memory, earnings, fundamentals, investors, surprises, calendar, shorts, tsmc, history, contracts, schwab, headlines, wiki, estimates and db_backup 25 h, exits 73 h (weekdays only), fed 13 h, prices, policy, macro and dips 73 h (weekdays only), analyze 8 days, drill 8 days (Saturdays; any failed check reports DOWN), sentinel 30 min (it runs every 15). A missed run alerts when
+  congress, congress_gov, gdelt, memory, earnings, fundamentals, investors, surprises, calendar, shorts, tsmc, history, contracts, schwab, headlines, wiki, estimates and db_backup 25 h, exits 73 h (weekdays only), fed 13 h, prices, policy, macro and dips 73 h (weekdays only), analyze 8 days, drill 8 days (Saturdays; any failed check reports DOWN), sentinel 30 min (it runs every 15), disk 70 min (it runs every 30; DOWN at 80% full). A missed run alerts when
   the heartbeat runs out. Push URLs are checked like the other playbooks' (end at the token, never
   shared).
 
@@ -693,10 +695,24 @@ advisor_push_urls:              # Uptime Kuma push monitors, one per collector (
 - **Logs:** `journalctl -u 'advisor-collect@*' --since today`. Every run also leaves a row in the
   `collector_runs` table and ends with `RESULT: OK` or `RESULT: FAILED`.
 - **Database backup:** `advisor-db-backup` (02:40, root) dumps the database with `pg_dump -Fc`,
-  checks the dump lists its tables, keeps 14 in `/srv/financial-advisor-ai/backups` (0700), and
-  reports to the Kuma monitor `db_backup`. The 03:30 PBS backup of VM 106 carries the newest dump.
+  checks the dump lists its tables, and reports to the Kuma monitor `db_backup`. It keeps the newest
+  7 dumps plus the newest dump of each of the 4 weeks before them (`advisor_db_backup_daily` /
+  `_weekly`) in `/srv/financial-advisor-ai/backups` (0700). It won't start without room for twice
+  the last dump (it reports `down` instead), and never deletes an older dump to make room. The
+  03:30 PBS backup of VM 106 carries the newest dump.
   Restore into the running container:
   `docker exec -i advisor-db pg_restore -U advisor -d advisor --clean --if-exists < /srv/financial-advisor-ai/backups/advisor-YYYY-MM-DD.dump`
+- **Disk space:** the app never deletes old data, so the disk only grows: about 10 GB a year at
+  2026-12 rates (database ~3-4 GB, dumps, old Docker images). A full disk stops Postgres and every
+  collector at once, so `advisor-disk` (every 30 min) reports to the Kuma monitor `disk`, `down` at
+  `advisor_disk_warn_pct` (80%) of space or inodes on `/` or `/srv`, and `advisor-image-prune`
+  removes unused Docker images monthly. Container logs are capped in the stack (3 x 10 MB).
+  Check by hand: `sudo advisor-disk`. To grow it (both steps work while it runs, no reboot):
+  1. Space already in the volume group (the Ubuntu installer gave `/` only half; 19 GB spare in
+     2026-12): `sudo vgs` (VFree), then `sudo lvextend -r -l +100%FREE ubuntu-vg/ubuntu-lv`.
+  2. More than that: grow VM 106's disk in Proxmox (Hardware → Disk → Resize), then
+     `sudo growpart /dev/sda 3 && sudo pvresize /dev/sda3` and step 1 again. (The 60 GB disk had
+     ~20 GB never partitioned behind sda3 in 2026-12, so `growpart` alone gains that.)
 - **Claude spend:** the memory job stops (and reports `down`) before the month's spend passes
   `advisor_memory_budget_usd` (host_vars, $2 of the $5 cap). Every request's cost is in
   the `api_usage` table. First run on a new install: `sudo advisor memory --days 400` notes the

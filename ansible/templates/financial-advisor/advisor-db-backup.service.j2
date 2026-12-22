@@ -8,7 +8,7 @@ After=docker.service
 Type=oneshot
 ExecStart=/usr/local/sbin/advisor-db-backup
 # Report to the Uptime Kuma push monitor "db_backup" (if configured in advisor_push_urls).
-ExecStopPost=/usr/local/bin/advisor-push db_backup
+ExecStopPost=/usr/local/bin/advisor-push db_backup advisor-db-backup.service
 TimeoutStartSec=30min
 Nice=10
 IOSchedulingClass=idle

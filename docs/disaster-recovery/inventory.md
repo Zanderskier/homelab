@@ -78,7 +78,7 @@ boots. `lsblk -o NAME,SIZE,SERIAL,MODEL,UUID,MOUNTPOINTS` shows them.
 | 01:00 | `rsync-data`: Vaultwarden, documents, photos → USB disk and Pi 4; skynet's audiobooks → USB disk only | Kuma `rsync-data (little-skynet)` |
 | 02:15 | `host-backup` on PBS: PBS's own config | Kuma `host-backup (PBS)` |
 | 02:30 | `host-backup` on skynet: `/mnt/nvme0`, `/mnt/nvme1`, config, Gitea DB dump | Kuma `host-backup (skynet)` |
-| 02:40 | VM 106's database dump | Kuma `db_backup` |
+| 02:40 | VM 106's database dump (7 nightly + 4 weekly kept on the VM) | Kuma `db_backup` |
 | 02:45 | `host-backup` on little-skynet: `/mnt/second-drive`, config | Kuma `host-backup (little-skynet)` |
 | 03:00 | little-skynet's guest backups → PBS | ntfy alert from Proxmox |
 | 03:30 | skynet's guest backups → PBS | ntfy alert from Proxmox |

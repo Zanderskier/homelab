@@ -31,3 +31,9 @@ services:
       timeout: 5s
       retries: 5
     shm_size: 256mb
+    # Docker keeps container logs forever unless told otherwise: cap them at 3 x 10 MB.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

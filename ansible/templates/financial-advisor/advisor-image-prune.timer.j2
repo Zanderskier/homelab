@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Monthly removal of unused Docker images on the Financial Advisor AI VM
+
+[Timer]
+OnCalendar={{ advisor_image_prune_time }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -61,7 +61,22 @@ advisor_web_trusted_proxies: 192.168.50.151
 # 03:30 Proxmox backup of VM 106 always includes a clean dump. Restore: see the script header.
 advisor_db_backup_time: "*-*-* 02:40"
 advisor_db_backup_dir: /srv/financial-advisor-ai/backups
-advisor_db_backup_keep: 14
+# Kept: the newest 7 nightly dumps, plus the newest dump of each of the 4 weeks before them, so
+# ~5 weeks of reach in 11 files. (Was 14 nightly: 14 copies of a growing database grew the disk
+# 14 times as fast as the database, about 5-6 GB a year at 2026-12 rates.) The script also refuses
+# to start a dump without room for twice the last one, so a full disk can't eat the older dumps.
+advisor_db_backup_daily: 7
+advisor_db_backup_weekly: 4
+
+# Disk space (advisor-disk.timer, every 30 min): reports to the Kuma push monitor "disk" (in
+# advisor_push_urls), down when / or /srv passes this % full (space or inodes). It's an early
+# warning: at 2026-12 rates the disk grows ~10 GB a year. Grow the disk before it fills, see the
+# README ("Disk space").
+advisor_disk_warn_pct: 80
+advisor_disk_check_time: "*:05/30"
+# Unused Docker images (old pgvector versions Renovate leaves behind, ~0.5-1 GB each): removed
+# monthly. Images any container uses, even a stopped one, are kept.
+advisor_image_prune_time: "*-*-01 04:15"
 
 # Longer jobs (advisor-job@<name>): Claude reads the day's items after the evening collectors.
 advisor_jobs:

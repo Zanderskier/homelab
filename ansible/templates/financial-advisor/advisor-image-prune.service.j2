@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Financial Advisor AI: remove Docker images no container uses
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# -a: also old versions with a tag (pgvector updates leave the old image behind). Images that any
+# container uses, running or stopped, are kept. Volumes and networks are never touched.
+ExecStart=/usr/bin/docker image prune -a -f
+TimeoutStartSec=10min
+Nice=10
