@@ -528,7 +528,7 @@ plain folders you can browse with no tools: on the 8 TB USB disk (`/mnt/temp-mnt
 Pi 4's SSD (`/mnt/data-backup`, over SMB). Daily at 01:00, `rsync-data.timer` runs:
 
 ```
-Paperless and Mealie: pg_dumpall of each live database to /mnt/main-drive/db-dumps (newest 7 kept)
+each database in rsync_data_db_dumps (Paperless): pg_dumpall to /mnt/main-drive/db-dumps (newest 7 kept)
 for each job in host_vars (file-browser-data, immich_backup):
     the source must be a mounted drive and not empty   (else --delete would wipe the copies)
     rsync --delete to each destination that is really mounted
@@ -545,7 +545,8 @@ for each remote job (audiobookshelf), to its own destinations only:
   Restore from the dumps instead ([P16](../docs/disaster-recovery/procedures.md#p16-put-paperlesss-or-mealies-database-back-from-a-dump)).
   They travel with the `file-browser-data` copy. The script finds each database container by its data
   folder (`rsync_data_db_dumps` in host_vars), and only keeps a dump that ends with `pg_dumpall`'s
-  "dump complete" line. A failed dump is an `ERROR`, and the older dumps stay.
+  "dump complete" line. A failed dump is an `ERROR`, and the older dumps stay. **Mealie is off the list**
+  while it's stopped: uncomment it in host_vars when it runs again.
 - **Logs:** `journalctl -u rsync-data.service`. Every run ends with `RESULT: OK` or
   `RESULT: FAILED (<n> problems)`, with an `ERROR:` line per problem.
 - **Run now:** `systemctl start rsync-data.service`. Dry run: `DRY=1 /usr/local/sbin/rsync-data`,

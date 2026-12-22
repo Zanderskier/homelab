@@ -65,7 +65,7 @@ boots. `lsblk -o NAME,SIZE,SERIAL,MODEL,UUID,MOUNTPOINTS` shows them.
 | skynet | `/mnt/nvme2` | Toshiba 256 GB NVMe | Empty: scratch space for restore tests | — |
 | skynet | `/mnt/nvme3` | Samsung 990 PRO 2 TB | Proxmox storage `nvme3`: guest disks, ISOs | PBS (guests) |
 | little-skynet | `/` and `local-lvm` | WD 1 TB NVMe (boot) | Proxmox, every guest | host-backup (config), PBS (guests) |
-| little-skynet | `/mnt/main-drive` | WD Red Plus 4 TB HDD | Vaultwarden, documents, File Browser, app data, Paperless and Mealie databases and their dumps (`db-dumps`) | rsync-data (USB + Pi) |
+| little-skynet | `/mnt/main-drive` | WD Red Plus 4 TB HDD | Vaultwarden, documents, File Browser, app data, Paperless's database and its dumps (`db-dumps`) | rsync-data (USB + Pi) |
 | little-skynet | `/mnt/second-drive` | Samsung 990 PRO 2 TB | Immich photos (the database moved to VM 103's disk) | host-backup `immich`, rsync-data |
 | little-skynet | `/mnt/temp-mnt` | Seagate 8 TB USB HDD | **The nightly copy** (rsync-data) | — (it is the backup) |
 | PBS | `/mnt/backups` | WD My Passport 3 TB USB HDD | **Every PBS backup** | Nothing (no off-site copy yet) |
@@ -75,7 +75,7 @@ boots. `lsblk -o NAME,SIZE,SERIAL,MODEL,UUID,MOUNTPOINTS` shows them.
 
 | Time | What | Where it shows a failure |
 |---|---|---|
-| 01:00 | `rsync-data`: dumps the Paperless and Mealie databases, then copies Vaultwarden, documents, photos → USB disk and Pi 4; skynet's audiobooks → USB disk only | Kuma `rsync-data (little-skynet)` |
+| 01:00 | `rsync-data`: dumps the Paperless database, then copies Vaultwarden, documents, photos → USB disk and Pi 4; skynet's audiobooks → USB disk only | Kuma `rsync-data (little-skynet)` |
 | 02:15 | `host-backup` on PBS: PBS's own config | Kuma `host-backup (PBS)` |
 | 02:30 | `host-backup` on skynet: `/mnt/nvme0`, `/mnt/nvme1`, config, Gitea DB dump | Kuma `host-backup (skynet)` |
 | 02:40 | VM 106's database dump (7 nightly + 4 weekly kept on the VM) | Kuma `db_backup` |

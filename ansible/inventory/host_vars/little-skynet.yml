@@ -46,9 +46,11 @@ rsync_data_db_dumps:
     - name: paperless
       ct: 101
       data: /main/paperless-ngx/pgdata    # as in the stack's compose.yaml: finds the container
-    - name: mealie
-      ct: 101
-      data: /main/mealie/mealie-pgdata
+    # Mealie is stopped and will be set up from scratch (2026-12-22). Turn this on once it runs again:
+    # a listed database that isn't running fails the whole night's run, on purpose.
+    # - name: mealie
+    #   ct: 101
+    #   data: /main/mealie/mealie-pgdata
 
 rsync_data_vaultwarden:           # SQLite: copied with sqlite3 .backup and integrity-checked
   name: vaultwarden_backup

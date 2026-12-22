@@ -59,7 +59,7 @@ with the vault export, and reprint it after big changes.
 | Host config (`/etc`, `/etc/pve`, `/root`, crontabs) | Same snapshot: `etc`, `pve`, `root`, `crontabs` archives | Same. Single files: PBS UI → snapshot → archive → Download |
 | Vaultwarden, documents, photos (little-skynet) | `/mnt/temp-mnt` (USB, ext4) and the Pi 4 (CIFS), 01:00 nightly | Copy back with rsync. **Use the USB copy first**: the Pi copy loses Linux owners |
 | Gitea DB | `/mnt/nvme1/db-dumps/` (in the `nvme1` archive) | `gunzip -c ... \| psql -U gitea` into a fresh `gitea-db` |
-| Paperless and Mealie DBs | Nightly dumps in `/mnt/main-drive/db-dumps/`, copied to `file-browser-data/db-dumps/` on the USB disk and the Pi. Not in PBS | [P16](procedures.md#p16-put-paperlesss-or-mealies-database-back-from-a-dump). Don't use the copied `pgdata` folders |
+| Paperless DB (and Mealie's, once it's set up again) | Nightly dumps in `/mnt/main-drive/db-dumps/`, copied to `file-browser-data/db-dumps/` on the USB disk and the Pi. Not in PBS | [P16](procedures.md#p16-put-paperlesss-or-mealies-database-back-from-a-dump). Don't use the copied `pgdata` folders |
 | Immich DB | On VM 103's disk (its PBS backup). Also Immich's nightly dumps in `immich/library/backups` (in little-skynet's `immich` archive) | [P12](procedures.md#p12-immichs-database) |
 | This repo | Gitea, mirrored to GitHub | Clone from GitHub if Gitea is gone |
 | PBS's own config (`/etc/proxmox-backup`) | PBS namespace `hosts`, `host/proxmox-backup`, nightly | Scenario 6 |
