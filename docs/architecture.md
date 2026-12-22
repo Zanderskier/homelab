@@ -5,7 +5,7 @@ How the homelab is put together, and why. The operational how-tos live next to t
 
 ## Hosts
 
-Two Proxmox VE 9 hosts run everything as LXCs (and one VM), split by role:
+Two Proxmox VE 9 hosts run everything as LXCs (and a few VMs), split by role:
 
 - **skynet** (Dell Precision 5810, 64 GB ECC, Quadro P2200): media and the heavier services.
   Plex, the *arr stack, Gitea, Authentik, the offline-knowledge LXC (Kiwix), and the two CI
@@ -143,8 +143,10 @@ P620 is unused, and its driver is removed. Details: [gpu.md](gpu.md).
 | Every LXC and the Immich VM's disk | **Proxmox Backup Server**, nightly (little-skynet 03:00, skynet 03:30), one namespace and one token per host, which can't delete backups |
 | Bind-mounted data PBS's guest backups skip: Gitea (`/mnt/nvme1`), the Kiwix library (`/mnt/nvme0`), Immich photos (`/mnt/second-drive`) | **host-backup** (Ansible): nightly to PBS namespace `hosts` with a backup-only token per host; changed files only, full read on Sundays |
 | Each Proxmox host's own config: `/etc`, `/etc/pve` (every guest's config, storage, backup jobs), `/root`, root's crontab | **host-backup**, same run, as separate archives (`etc`, `pve`, `root`, `crontabs`) |
-| Vaultwarden, photos, documents (little-skynet `/mnt/main-drive`, Immich) | Also a nightly copy at 01:00 (**rsync-data**, Ansible) to a USB disk and a Raspberry Pi 4, with 30 days of old versions. Vaultwarden's database is copied with `sqlite3 .backup` and integrity-checked |
-| Immich database | Immich's built-in daily dumps, plus a `pg_dumpall` before every upgrade |
+| Vaultwarden, photos, documents (little-skynet `/mnt/main-drive`, Immich) | A nightly copy at 01:00 (**rsync-data**, Ansible) to a USB disk and a Raspberry Pi 4, with 30 days of old versions. Vaultwarden's database is copied with `sqlite3 .backup` and integrity-checked |
+| Paperless and Mealie databases (`/mnt/main-drive`) | A nightly `pg_dumpall` just before the 01:00 copy, which carries it to both disks |
+| skynet's audiobooks | The same nightly copy, to the USB disk only. The rest of `/mnt/media` isn't backed up (accepted) |
+| Immich database | On the VM's disk, so in its nightly PBS backup; plus Immich's built-in daily dumps and a `pg_dumpall` before every upgrade |
 
 **Retention:** a PBS prune job per namespace keeps 7 daily, 4 weekly and 6 monthly snapshots; one
 daily verify job checks them.
@@ -152,7 +154,7 @@ daily verify job checks them.
 **Restore tests:** a full guest restore (Vaultwarden's CT, 26 GB in 6 minutes) and reading the vault
 from the rsync copy offline, both passed in November 2026, and so did single files and whole drives
 from the host-backup archives, a Gitea database dump, and Vaultwarden rebuilt from backups alone.
-A host rebuild (on paper, in progress), scheduled tests, an offsite copy (3-2-1) and a UPS are not done yet. Runbook:
+A host rebuild was worked through on paper. Scheduled tests, an offsite copy (3-2-1) and a UPS are not done yet. Runbook:
 [disaster-recovery/README.md](disaster-recovery/README.md).
 
 ## Secrets
@@ -174,5 +176,6 @@ Details: [secrets.md](secrets.md).
   [hardening.md](hardening.md#still-open).
 - No offsite backup or UPS yet.
 - Alerts reach the phone through ntfy: failed or missing backup runs (Kuma push monitors), failed
-  Proxmox/PBS jobs (webhooks), and apps or hosts going down. Kuma itself runs on little-skynet, and
-  disk health, disk space and patch runs aren't watched yet. See [monitoring.md](monitoring.md).
+  Proxmox/PBS jobs (webhooks), disk health and space on both hosts and PBS, and apps or hosts going
+  down. Kuma itself runs on little-skynet, so nothing alerts if that host dies. Patch runs and the
+  Pi's disk aren't watched yet. See [monitoring.md](monitoring.md).

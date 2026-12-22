@@ -3,6 +3,19 @@
 Notable changes to the lab, newest first: what changed, how, and what it fixed. Details live in
 the linked pages; small updates (Renovate bumps) are in the Git history.
 
+## 2026-12-22: database dumps for Paperless and Mealie, rollback docs fixed
+
+- **Paperless and Mealie had no safe database backup.** Their Postgres files are on `/mnt/main-drive`,
+  which PBS doesn't cover, and `rsync-data` copied them while the databases were running, so a copy
+  might not have started. `rsync-data` now takes a `pg_dumpall` of each first, checks it's complete,
+  keeps the newest 7, and copies them with everything else. Restore steps:
+  [P16](disaster-recovery/procedures.md#p16-put-paperlesss-or-mealies-database-back-from-a-dump).
+- **Rollback steps corrected.** Immich's still moved the old database folder on the share, so the dump
+  would have been loaded over the live database. For Paperless, Mealie and Vaultwarden, the docs said to
+  restore the container from PBS, which doesn't hold their data ([ci-cd.md](ci-cd.md#rolling-back)).
+- **Outdated statements fixed:** how Portainer updates deploy, what's monitored, which machines are
+  patched weekly, and where cloudflared runs.
+
 ## 2026-12-21: audiobooks in the nightly copy (USB disk only)
 
 - **skynet's audiobooks are copied every night** to little-skynet's USB disk
@@ -15,6 +28,15 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
   last changed in April) and of the *arr settings (`arr-stack`, July), outside any job. Before they
   were deleted, a book-by-book comparison found three books that only that copy had in playable
   form. They were copied back to skynet (checksums matched), then both old folders were deleted.
+
+## 2026-12-21: Immich on Postgres 19
+
+- **Immich's database moved onto the VM's own disk** (`/opt/immich/postgres`, still Postgres 14), then
+  **converted to Postgres 19** by Immich's `-upgrade` image, then switched to the plain image. Search
+  needed one `immich-server` restart: the conversion drops the `vchord` extension, and the server
+  re-creates it and rebuilds the search indexes only when it starts.
+- The database is now in VM 103's nightly PBS backup, on top of Immich's own dumps.
+  [ansible/README.md](../ansible/README.md#postgres-19-with-the-database-on-the-vms-own-disk)
 
 ## 2026-12-20: PBS 3.4 → 4.2
 
@@ -33,23 +55,6 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
      a read from little-skynet. The snapshot was kept for one night, then removed.
 - **The old `Backup-control-account@pbs`** (disabled since 2026-12-01) is deleted.
 
-## 2026-12-06: Docker hosts mask nftables.service
-
-- **qBittorrent was down for a day after the weekly patch run.** apt upgraded `nftables` on arr-stack,
-  the package restarted `nftables.service`, and its stock config (`flush ruleset`) wiped Docker's
-  iptables-nft chains. The VPN lost its NAT, and Docker couldn't start the container again.
-  Fixed with `systemctl restart docker`. `docker.yml` now masks the service on every Docker host
-  whose `/etc/nftables.conf` is the stock, empty one.
-
-## 2026-12-21: Immich on Postgres 19
-
-- **Immich's database moved onto the VM's own disk** (`/opt/immich/postgres`, still Postgres 14), then
-  **converted to Postgres 19** by Immich's `-upgrade` image, then switched to the plain image. Search
-  needed one `immich-server` restart: the conversion drops the `vchord` extension, and the server
-  re-creates it and rebuilds the search indexes only when it starts.
-- The database is now in VM 103's nightly PBS backup, on top of Immich's own dumps.
-  [ansible/README.md](../ansible/README.md#postgres-19-with-the-database-on-the-vms-own-disk)
-
 ## 2026-12-20: Immich v4
 
 - **Immich 3.4 → 4.0** with v4's compose file, the database kept on Postgres 14 (v4 still supports it).
@@ -65,6 +70,14 @@ the linked pages; small updates (Renovate bumps) are in the Git history.
   an [inventory](disaster-recovery/inventory.md) of every machine, drive, schedule and login, and
   [procedures](disaster-recovery/procedures.md) for each step, written to be followed by hand. New
   scenarios: power cut, Pi-hole down, backup Pi lost. Known gaps listed at the end.
+
+## 2026-12-06: Docker hosts mask nftables.service
+
+- **qBittorrent was down for a day after the weekly patch run.** apt upgraded `nftables` on arr-stack,
+  the package restarted `nftables.service`, and its stock config (`flush ruleset`) wiped Docker's
+  iptables-nft chains. The VPN lost its NAT, and Docker couldn't start the container again.
+  Fixed with `systemctl restart docker`. `docker.yml` now masks the service on every Docker host
+  whose `/etc/nftables.conf` is the stock, empty one.
 
 ## 2026-12-01: PBS split finished, test D done
 

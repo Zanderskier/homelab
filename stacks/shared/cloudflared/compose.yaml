@@ -1,8 +1,8 @@
 # One Cloudflare tunnel carries every public hostname (gitea.failsafe.work, plex.failsafe.work, ...).
 # Hostname -> service routes live in Cloudflare Zero Trust: Networks > Tunnels > homelab > Public hostnames.
 #
-# Deploy this same stack on BOTH Proxmox hosts with the same TUNNEL_TOKEN1. Cloudflare treats the two
-# containers as replicas of one tunnel, so public access survives either host being down.
+# Runs in one place: CT 102 on little-skynet. If that host is down, so is public access. A second copy
+# with the same TUNNEL_TOKEN1 on skynet would fix that (Cloudflare treats them as replicas of one tunnel).
 services:
   cloudflared:
     image: docker.io/cloudflare/cloudflared:2026.12.0

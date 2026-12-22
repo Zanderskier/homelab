@@ -27,8 +27,8 @@ main branch ── Portainer GitOps polling (5 min) ──► docker compose up 
 **Locked (no PRs at all):** qBittorrent. Its tag is changed by hand.
 
 **Portainer** (server and all agents) is one version in `ansible/inventory/group_vars/portainer_hosts.yml`:
-Renovate proposes 2.45.x patches only, always reviewed. After merging, run the `portainer` playbook
-([ansible/README.md](../ansible/README.md#portainer)).
+Renovate proposes 2.45.x patches only, always reviewed. Merging one deploys it: the `deploy-portainer`
+workflow runs the `portainer` playbook ([ansible/README.md](../ansible/README.md#portainer)).
 
 - Postgres and Redis **major** updates are disabled. They need a dump/restore or `pg_upgrade`,
   not an image bump.
@@ -41,8 +41,18 @@ Renovate proposes 2.45.x patches only, always reviewed. After merging, run the `
 
 Revert the merge commit in Gitea (or `git revert <sha>` and push). Portainer redeploys the
 previous version within 5 minutes. Images that run database migrations (Paperless, Mealie,
-Vaultwarden, Immich) may not run on the old version after a migration. For those, restore the LXC
-from PBS, or for Immich, the pre-update dump ([ansible/README.md](../ansible/README.md#rolling-back-a-bad-upgrade)).
+Vaultwarden, Immich) may not run on the old version after a migration. For those, revert first, then
+put the data back from before the update:
+
+| App | Restore from | Steps |
+|---|---|---|
+| Paperless, Mealie | The nightly database dump from before the update | [P16](disaster-recovery/procedures.md#p16-put-paperlesss-or-mealies-database-back-from-a-dump) |
+| Vaultwarden | The nightly copy, or `_versions` if a night has passed since the update | [P6](disaster-recovery/procedures.md#p6-put-vaultwardens-data-back-from-the-nightly-copy) |
+| Immich | The dump taken just before the update | [ansible/README.md](../ansible/README.md#rolling-back-a-bad-upgrade) |
+
+**Restoring CT 101 from PBS doesn't roll these back.** Their data is on `/mnt/main-drive`, bind-mounted
+into the container, and PBS's guest backups skip bind mounts. Everything saved after the dump or copy
+is lost, so for a big update, run `systemctl start rsync-data.service` on little-skynet just before merging.
 
 ## One-time setup
 

@@ -101,9 +101,53 @@ check_remote_src() {   # <user@host> <folder that must be there>
         || { fail "$1: no $2 folder in the source (is the drive mounted there?)"; return 1; }
 }
 {% endif %}
+{% if rsync_data_db_dumps is defined %}
+{% set dd = rsync_data_db_dumps %}
+
+# Dump one Postgres database server to {{ dd.dir }}. Its live files change while they're copied, so
+# a copy of them may not start; a dump is consistent, and it's what you restore from.
+dump_db() {   # <name> <container ID (pct)> <its data folder, as mounted inside that container>
+    local name=$1 ct=$2 data=$3 dir={{ dd.dir }} cid f
+    # Found by its data folder: a stack's container name can change, the folder doesn't.
+    cid=$(pct exec "$ct" -- docker ps -q --filter "volume=$data") \
+        || { fail "$name: can't ask Docker in CT $ct, no dump tonight"; return 1; }
+    [[ "$cid" =~ ^[0-9a-f]+$ ]] \
+        || { fail "$name: expected one running database on $data in CT $ct, no dump tonight"; return 1; }
+    # A dry run does the whole dump too, then throws it away.
+    f=$dir/$name-$(date +%F_%H%M).sql.gz
+    if [ "${DRY:-0}" = 1 ]; then
+        f=$(mktemp -d /var/tmp/db-dump.XXXXXX) || { fail "$name: no room for a test dump"; return 1; }
+        f=$f/$name.sql.gz
+    else
+        mkdir -p -m 700 "$dir" || { fail "$name: can't create $dir"; return 1; }
+    fi
+    # The last line pg_dumpall writes is the proof that the dump is complete.
+    if (umask 077; pct exec "$ct" -- docker exec "$cid" sh -c 'pg_dumpall -U "$POSTGRES_USER"' | gzip > "$f.part") \
+       && zcat "$f.part" | tail -n 20 | grep -c 'PostgreSQL database cluster dump complete' >/dev/null; then
+        log "$name: dump OK, $(du -h "$f.part" | cut -f1)"
+        if [ "${DRY:-0}" != 1 ]; then
+            mv "$f.part" "$f"
+            ls -1t "$dir/$name"-*.sql.gz | tail -n +{{ dd.keep + 1 }} | xargs -r rm -f --
+        fi
+    else
+        fail "$name: the dump failed or is incomplete, the older dumps were left as they were"
+    fi
+    rm -f "$f.part"
+    [ "${DRY:-0}" != 1 ] || rmdir "$(dirname "$f")"
+}
+{% endif %}
 
 log "=== start${DRY:+ (dry run)} ==="
 
+{% if rsync_data_db_dumps is defined %}
+# First: the database dumps, so the copies below include tonight's
+if check_src "{{ dd.mount }}" "{{ dd.mount }}"; then
+{% for d in dd.databases %}
+    dump_db {{ d.name }} {{ d.ct }} "{{ d.data }}"
+{% endfor %}
+fi
+
+{% endif %}
 {% for j in rsync_data_jobs %}
 # {{ loop.index }}. {{ j.name }}{{ (': ' ~ j.comment) if j.comment is defined else '' }}
 if check_src "{{ j.mount }}" "{{ j.src }}"; then

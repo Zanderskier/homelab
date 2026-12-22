@@ -260,22 +260,28 @@ deploy-immich workflow (triggered by the merge to main)
 - **Release notes say "update docker-compose.yml":** paste the new upstream file into
   `stacks/little-skynet/immich/compose.yaml`, below the homelab notes, in the same PR as the version
   bump.
-- **Backups:** the VM's own disk is in PBS, but `/mnt/immich` (photos + database) is **not**. PBS
-  doesn't back up virtiofs. It's covered by the critical-data backup and Immich's built-in database
-  backups (Administration → Settings → Backup), plus the pre-update dumps above.
+- **Backups:** the VM's own disk, with the database (`/opt/immich/postgres`), is in PBS's nightly VM
+  backup. `/mnt/immich` (photos, Immich's own database dumps, the pre-update dumps) is **not**: PBS
+  doesn't back up virtiofs. That folder is `/mnt/second-drive/immich` on little-skynet, covered by
+  `host-backup` and `rsync-data`.
 
 ### Rolling back a bad upgrade
 
 Upgrades usually migrate the database, so an older Immich can't simply start on a newer database.
 Roll back by restoring the dump taken just before the upgrade, using **the version in the dump's
-file name**:
+file name**.
+
+The live database is in `/opt/immich/postgres`, on the VM's disk. **Leave the `postgres` folders on the
+share alone:** they're old Postgres 14 copies, and moving them changes nothing. Dumps from before
+2026-12-21 were made on Postgres 14, and loading one into Postgres 19 is untested.
 
 ```bash
 ssh 192.168.50.106           # as alex
 cd /mnt/immich/immich
 sudo sed -i 's/^IMMICH_VERSION=.*/IMMICH_VERSION="v3.3.5"/' .env     # the version in the dump name
+grep '^DB_DATA_LOCATION=' .env                                       # must say /opt/immich/postgres
 sudo docker compose down
-sudo mv postgres postgres.broken-$(date +%F)                         # keep it until the restore works
+sudo mv /opt/immich/postgres /opt/immich/postgres.broken-$(date +%F)   # keep it until the restore works
 sudo docker compose pull && sudo docker compose create
 sudo docker start immich_postgres && sleep 15
 gunzip --stdout pre-update-dumps/immich-v3.3.5-<date>.sql.gz \
@@ -284,7 +290,10 @@ gunzip --stdout pre-update-dumps/immich-v3.3.5-<date>.sql.gz \
 sudo docker compose up -d
 ```
 
-That restore follows Immich's backup-and-restore guide. Then set `immich_version` back in the repo
+If the bad upgrade also changed the compose file, put the old one back before `docker compose pull`:
+the playbook keeps it next to the new one, as `docker-compose.yml.<date>~`.
+
+That restore follows Immich's backup-and-restore guide. It hasn't been tested here. Then set `immich_version` back in the repo
 too, so the next run doesn't upgrade again, and close or ignore Renovate's PR until the problem is
 fixed upstream.
 
@@ -519,6 +528,7 @@ plain folders you can browse with no tools: on the 8 TB USB disk (`/mnt/temp-mnt
 Pi 4's SSD (`/mnt/data-backup`, over SMB). Daily at 01:00, `rsync-data.timer` runs:
 
 ```
+Paperless and Mealie: pg_dumpall of each live database to /mnt/main-drive/db-dumps (newest 7 kept)
 for each job in host_vars (file-browser-data, immich_backup):
     the source must be a mounted drive and not empty   (else --delete would wipe the copies)
     rsync --delete to each destination that is really mounted
@@ -530,6 +540,12 @@ for each remote job (audiobookshelf), to its own destinations only:
 ```
 
 - **What and where:** `rsync_data_*` in `inventory/host_vars/little-skynet.yml`.
+- **Database dumps:** Paperless's and Mealie's Postgres files are on `/mnt/main-drive`, which no PBS
+  backup covers, and they change while rsync copies them, so a copied `pgdata` folder may not start.
+  Restore from the dumps instead ([P16](../docs/disaster-recovery/procedures.md#p16-put-paperlesss-or-mealies-database-back-from-a-dump)).
+  They travel with the `file-browser-data` copy. The script finds each database container by its data
+  folder (`rsync_data_db_dumps` in host_vars), and only keeps a dump that ends with `pg_dumpall`'s
+  "dump complete" line. A failed dump is an `ERROR`, and the older dumps stay.
 - **Logs:** `journalctl -u rsync-data.service`. Every run ends with `RESULT: OK` or
   `RESULT: FAILED (<n> problems)`, with an `ERROR:` line per problem.
 - **Run now:** `systemctl start rsync-data.service`. Dry run: `DRY=1 /usr/local/sbin/rsync-data`,
