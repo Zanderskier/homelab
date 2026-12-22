@@ -225,3 +225,49 @@ network on `vmbr0` with MAC `BC:24:11:0C:4D:01` (the router's DHCP reservation g
    `python tools/test_cml_labs.py` in the study app's folder.
 6. Afterwards, `qm set 104 --delete ide0,ide2` removes the CDs, and the inventory's VM 104 line gets the
    new date.
+
+## P16. Put Paperless's or Mealie's database back from a dump
+
+When the database is broken, or an update has to be undone (revert the update first and let Portainer
+redeploy, [ci-cd.md](../ci-cd.md#rolling-back)). `rsync-data` dumps both databases at 01:00; anything
+saved after the dump is lost. Not tested.
+
+- The newest 7 of each: `/mnt/main-drive/db-dumps/` on little-skynet.
+- Copies: `/mnt/temp-mnt/file-browser-data/db-dumps/` (USB) and `/mnt/data-backup/file-browser-data/db-dumps/`
+  (Pi). Older ones, 30 days: `/mnt/temp-mnt/_versions/file-browser-data/<date>/db-dumps/`.
+
+If `/mnt/main-drive` itself was lost, first copy the app's folder back from the USB copy (`paperless-ngx`
+holds the documents, `mealie` the pictures). Then, as root on little-skynet, one block at a time:
+
+```bash
+# 1. Which app: keep one of these two lines
+N=paperless; APP=/main/paperless-ngx/data; DB=/main/paperless-ngx/pgdata
+N=mealie;    APP=/main/mealie/mealie-data; DB=/main/mealie/mealie-pgdata
+
+# 2. Pick the dump, and check it's readable and complete
+ls -l /mnt/main-drive/db-dumps/$N-*
+F=/mnt/main-drive/db-dumps/$N-<date>.sql.gz
+gunzip -c "$F" | tail -n 5              # must include: PostgreSQL database cluster dump complete
+
+# 3. Find the two containers: each must print exactly one ID
+A=$(pct exec 101 -- docker ps -aq --filter volume=$APP); echo "app: $A"
+D=$(pct exec 101 -- docker ps -aq --filter volume=$DB);  echo "database: $D"
+
+# 4. Stop both, set the old database aside, start an empty one
+pct exec 101 -- docker stop $A $D
+pct exec 101 -- mv $DB $DB.broken-$(date +%F)
+pct exec 101 -- mkdir $DB
+pct exec 101 -- docker start $D
+until pct exec 101 -- docker exec $D pg_isready -h 127.0.0.1 -U $N; do sleep 2; done
+
+# 5. Load the dump, then start the app
+gunzip -c "$F" | pct exec 101 -- docker exec -i $D psql -q -U $N -d postgres
+pct exec 101 -- docker start $A
+```
+
+- `role "..." already exists` and `database "..." already exists` are normal: the empty database comes
+  with both. Any other error isn't: stop and read it.
+- **Check:** log in, and open a recent document or recipe. Documents added to Paperless after the dump
+  are still files in `paperless-ngx/media`, but Paperless doesn't know them: add them again.
+- **To undo:** stop both, move `$DB` away and `$DB.broken-<date>` back, start both.
+- When it has worked for a few days, delete the `.broken-<date>` folder: it's in the nightly copy too.

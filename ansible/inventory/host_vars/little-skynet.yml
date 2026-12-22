@@ -35,6 +35,21 @@ rsync_data_jobs:
     exclude:
       - /postgres/                # live database files, changing while copied; the dumps are in library/backups
       - /cache/                   # Immich v4's cache folder: rebuilt on its own
+
+# Postgres databases whose files are on main-drive. Dumped before the copies, into a folder that the
+# file-browser-data job then copies: restore from these, not from the copies of the live files.
+rsync_data_db_dumps:
+  mount: /mnt/main-drive          # must be mounted, or nothing is dumped
+  dir: /mnt/main-drive/db-dumps   # root only (700): dumps hold everything, password hashes included
+  keep: 7                         # dumps of each kept here (the copies keep deleted ones 30 days more)
+  databases:
+    - name: paperless
+      ct: 101
+      data: /main/paperless-ngx/pgdata    # as in the stack's compose.yaml: finds the container
+    - name: mealie
+      ct: 101
+      data: /main/mealie/mealie-pgdata
+
 rsync_data_vaultwarden:           # SQLite: copied with sqlite3 .backup and integrity-checked
   name: vaultwarden_backup
   mount: /mnt/main-drive

@@ -19,9 +19,9 @@ that are actually restored.
   - Low-risk apps **auto-merge** once CI passes and the release is 3 days old.
   - Stateful apps wait for review. Immich upgrades take a **database dump**, deploy, and then
     **verify the running version** through the app's API.
-- **Fleet patching with Ansible.** 17 hosts (Proxmox VE/PBS, LXCs, two VMs, Raspberry Pis) are
-  patched weekly, after the nightly backups. Hosts go one at a time, and the run stops at the first
-  failure.
+- **Fleet patching with Ansible.** The 13 guests and Raspberry Pis are patched
+  weekly, after the nightly backups. Hosts go one at a time, and the run stops at the first failure.
+  The Proxmox hosts and PBS use the same tooling, but only when started by hand.
 - **Backups with retention and least privilege.**
   - Every LXC and VM goes to Proxmox Backup Server nightly, each host in its own namespace, pruned
     to 7 daily / 4 weekly / 6 monthly.
@@ -118,7 +118,7 @@ flowchart TB
     G -- "push mirror" --> GH["GitHub"]
 
     P --> DS["Docker stacks<br/>on both Proxmox hosts"]
-    AN -- "SSH as ansible" --> H["16 hosts<br/>patching · users · SSH hardening"]
+    AN -- "SSH as ansible" --> H["17 hosts<br/>patching · users · SSH hardening"]
     AN -- "dump DB, deploy, verify" --> IM["Immich VM"]
     PBS["Proxmox Backup Server"] -. "nightly, before patching" .-> DS
 ```
