@@ -1,6 +1,6 @@
 services:
   audiobookshelf:
-    image: ghcr.io/advplyr/audiobookshelf:3.0.0
+    image: ghcr.io/advplyr/audiobookshelf:3.0.1
     container_name: audiobookshelf
     # alex:smbshare, like every other writer on /mnt/media. Without it, it runs as root and its
     # files can't be changed from the SMB share. Its folders must be owned 1000:1001 first.
